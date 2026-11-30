@@ -32,6 +32,18 @@ Một trang (SPA), tabs bằng state trong `src/App.jsx` (không react-router).
   hóa NFC). WeekView: "Xuất PDF" cho MỌI tài khoản; "Xuất Word" chỉ với email trong
   constants.DOCX_EXPORT_EMAILS (canExportDocx). Test: scripts/test-pdf.mjs (npm run test:pdf).
 
+- `scheduleImport.js` — NHẬP LỊCH TỪ FILE (HÀM THUẦN): `docxTablesFromXml` (bảng Word: ô gộp dọc chép
+  lại chữ, gộp ngang thêm ô rỗng), `mapColumns`/`findHeader`/`pickTable` (nhận cột theo từ khóa tiêu đề, có thứ
+  tự ưu tiên), `parseDateCell` (dd/mm[/yyyy], số Excel, "ngày … tháng …", không năm -> năm gần hôm nay),
+  `parseTimeCell` (Sáng/Chiều/Cả ngày, 7h30–11h00, số Excel), `splitLeadingTime`, `matchLeaders` (NGUYÊN họ tên /
+  tên nhóm thành phần, không dấu, bỏ kính ngữ), `parseRows` (ô ngày trống = ngày dòng trên; dòng tiêu đề buổi),
+  `assignLeaders` (cột Lãnh đạo -> suy từ Thành phần/Nội dung trong phạm vi được nhập -> lãnh đạo mặc định),
+  `validateRows` (lỗi chặn / cảnh báo; trùng lịch đã có hoặc trùng dòng trong file -> bỏ chọn sẵn; PCT/Đoàn
+  trùng buổi), `toCreatePayload` (đúng như ScheduleForm thêm mới: initialStatus, at_office, đề nghị xe),
+  `buildTemplateSheets`. Test: npm run test:import
+- `scheduleImportFile.js` — đọc tệp trong trình duyệt (NẠP ĐỘNG xlsx cho .xlsx/.xls/.csv, jszip cho .docx;
+  .doc/.pdf báo lỗi rõ) + `downloadImportTemplate` (file mẫu: sheet Lich — cột ngày/giờ dạng chữ để Excel không
+  đảo dd/mm —, Huong dan, Danh sach lanh dao theo quyền người tải)
 - `stats.js` — THỐNG KÊ (HÀM THUẦN): kỳ báo cáo `periodRange`/`shiftAnchor`/`comparisonRange`
   (tuần/tháng/quý/6 tháng/9 tháng/năm/tùy chọn ≤5 năm; so kỳ liền trước | cùng kỳ năm trước),
   `classifyActivity` (loại hoạt động theo từ khóa, có THỨ TỰ ưu tiên — `ACTIVITY_CATEGORIES`),
@@ -98,6 +110,9 @@ Một trang (SPA), tabs bằng state trong `src/App.jsx` (không react-router).
 
 ## src/components/
 - `WeekView.jsx` — màn chính: bảng ngày×(Sáng/Chiều)×cột lãnh đạo; chế độ Đầy đủ/Gọn; nút In
+- `ImportSchedule.jsx` — hộp **Nhập lịch từ file** (nút "Nhập từ file" cạnh "Thêm lịch" ở Lịch tuần, ai
+  có canCreateAny): tải mẫu / chọn tệp -> nạp lịch đã có theo khoảng ngày của file (so trùng) -> bảng xem trước
+  (lỗi, cảnh báo, chọn lại lãnh đạo từng dòng, lãnh đạo mặc định) -> tạo lần lượt từng sự kiện (createEntries)
 - `MonthView.jsx` / `DayView.jsx` — lưới tháng (click ngày → DayView), ngày chia 2 khối Sáng/Chiều
 - `ScheduleForm.jsx` — modal thêm/sửa; multi-leader (1 dòng/người, chung group_id); cảnh báo mềm trùng lịch
 - `ApprovalQueue.jsx` — hàng chờ PCT: Duyệt / Điều chỉnh (form inline + ghi chú bắt buộc) / Từ chối; "Duyệt cả tuần"

@@ -1,5 +1,28 @@
 # Nhật ký dự án
 
+## 2026-11-30 — NHẬP LỊCH TỪ FILE cho cán bộ các Ban / Văn phòng
+- Nút **"Nhập từ file"** (Lịch tuần, cạnh "Thêm lịch"; ai có quyền nhập lịch đều thấy) -> hộp nhập 3 bước:
+  chọn tệp (hoặc **Tải file mẫu Excel**) -> **bảng xem trước** từng dòng -> "Nhập N lịch".
+- Nhận: **Excel theo mẫu** (.xlsx/.xls/.csv — Ngày, Buổi, Từ giờ, Đến giờ, Lãnh đạo/Nhóm, Nội dung, Địa điểm,
+  Thành phần, Làm việc tại cơ quan, Đề nghị xe, Số người, Nơi xuất phát, Chuyên viên đề nghị) và **Word lịch
+  tuần dạng bảng** (.docx — Ngày | Thời gian | Nội dung | Địa điểm | Thành phần, như bản "Xuất Word"; ô Ngày
+  gộp dọc, ngày trống gộp ngang đều đọc đúng; bỏ hậu tố "(chờ duyệt)"). Cột nhận theo TỪ KHÓA tiêu đề nên file
+  tự soạn có tên cột khác chút vẫn đọc được; tiêu đề có thể nằm dưới phần tên văn bản.
+- Lãnh đạo mỗi dòng: cột Lãnh đạo (họ tên hoặc tên Nhóm thành phần -> group_label) -> không có thì tìm họ tên
+  trong Thành phần/Nội dung (chỉ trong phạm vi mình được nhập) -> lãnh đạo mặc định chọn trên hộp; sửa được từng
+  dòng trong bảng xem trước.
+- Kiểm tra: LỖI (không nhập) = thiếu/sai ngày, thiếu nội dung, thiếu địa điểm (trừ tại cơ quan), không rõ lãnh
+  đạo, lãnh đạo ngoài quyền; CẢNH BÁO = ngày đã qua, không rõ buổi (tạm Cả ngày), lãnh đạo suy đoán, PCT/Đoàn
+  trùng buổi, bỏ lãnh đạo ngoài quyền; TRÙNG lịch đã có (nạp theo khoảng ngày của file) hoặc trùng dòng trước ->
+  bỏ chọn sẵn. Mỗi dòng = 1 sự kiện (group_id riêng), trạng thái theo đúng quy trình (permissions.initialStatus;
+  tại cơ quan -> da_duyet; đề nghị xe -> de_xuat).
+- File mẫu: ví dụ + sheet "Danh sach lanh dao" theo đúng quyền người tải; cột ngày/giờ định dạng CHỮ để Excel
+  máy cài kiểu Mỹ không đảo 08/12 thành 12/08.
+- Thêm phụ thuộc trực tiếp `jszip` (vốn có sẵn qua docx) để đọc .docx; xlsx/jszip nạp động.
+- Kiểm chứng: `npm run test:import` 71/71 (ngày/giờ, nhận cột, khớp tên, quyền cb_ban/cb_tonghop, trùng,
+  payload; tệp THẬT: Word dựng bằng thư viện docx, file mẫu xlsx ghi rồi đọc lại, CSV UTF-8 BOM). Đã xem ảnh
+  giao diện bảng xem trước (Chrome headless). Lint + build xanh.
+
 ## 2026-10-16 (chiều) — ĐỌC SỐ ODO + HÓA ĐƠN MIỄN PHÍ, NGAY TRÊN ĐIỆN THOẠI / MÁY TÍNH
 - Yêu cầu: không dùng khóa API trả phí; xử lý bằng tài nguyên thiết bị. Khóa AI giờ chỉ là TÙY CHỌN (chỉ gọi
   khi máy không ra số hợp lý); không đặt `ANTHROPIC_API_KEY` thì không tốn gì.

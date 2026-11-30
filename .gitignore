@@ -33,3 +33,5 @@ scripts/.mock/
 scripts/.fuel.cjs
 scripts/.device-ocr.cjs
 scripts/.tess-cache/
+scripts/.scheduleImport.cjs
+scripts/.scheduleImportFile.cjs

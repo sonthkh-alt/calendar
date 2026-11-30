@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, LayoutGrid, Rows3, CalendarDays, CheckCheck, FileText, FileDown } from 'lucide-react';
+import { Plus, LayoutGrid, Rows3, CalendarDays, CheckCheck, FileText, FileDown, FileUp } from 'lucide-react';
 import EntryCard from './EntryCard';
 import WeekPrintSheet from './WeekPrintSheet';
 import { canCreateFor, canEditEntry, canSeeEntry, canReview, canReviewEntry } from '../lib/permissions';
@@ -15,7 +15,7 @@ import { exportWeekDocx, exportWeekPdf } from '../lib/exporters';
  * - Chế độ "Đầy đủ": bảng ngày × (Sáng/Chiều) × cột đơn vị.
  * - Chế độ "Gọn": mỗi ngày 1 khối (hợp mobile).
  */
-export default function WeekView({ profile, anchor, entries, leaders, bans, vehicles, groups, truongBanIds, filters, dupMap, isMobile, todayTick, onAdd, onEdit, onDelete, onDeleteMany, onDuplicate, onView, onChanged }) {
+export default function WeekView({ profile, anchor, entries, leaders, bans, vehicles, groups, truongBanIds, filters, dupMap, isMobile, todayTick, onAdd, onEdit, onDelete, onDeleteMany, onDuplicate, onView, onChanged, onImport }) {
   const [mode, setMode] = useState('compact'); // full | compact — mặc định "Gọn"
   const todayRef = useRef(null); // ô/khối "hôm nay" để cuộn tới khi bấm "Hôm nay"
   const [exporting, setExporting] = useState(false);   // đang xuất Word
@@ -257,6 +257,11 @@ export default function WeekView({ profile, anchor, entries, leaders, bans, vehi
           {(leaders || []).some((l) => canCreateFor(profile, l)) && (
             <button onClick={() => onAdd?.({})} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-red-700 to-red-600 hover:from-red-800 hover:to-red-700 shadow">
               <Plus className="w-4 h-4" /> Thêm lịch
+            </button>
+          )}
+          {onImport && (leaders || []).some((l) => canCreateFor(profile, l)) && (
+            <button onClick={onImport} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold text-red-800 bg-white border border-red-200 hover:bg-red-50 shadow-sm" title="Nhập nhiều lịch một lần từ file Excel (theo mẫu) hoặc bảng lịch tuần trong Word">
+              <FileUp className="w-4 h-4" /> Nhập từ file
             </button>
           )}
           <button onClick={onExportPdf} disabled={exportingPdf} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold text-white bg-gradient-to-r from-rose-700 to-rose-600 hover:from-rose-800 hover:to-rose-700 shadow-sm disabled:opacity-60" title="Tải file PDF lịch tuần (mẫu công văn A4 dọc)">

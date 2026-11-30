@@ -26,6 +26,7 @@ import AdminLog from './components/AdminLog';
 import AdminLoginLog from './components/AdminLoginLog';
 import AdminLocations from './components/AdminLocations';
 import ScheduleForm from './components/ScheduleForm';
+import ImportSchedule from './components/ImportSchedule';
 import EntryDetail from './components/EntryDetail';
 import DeviceSelect from './components/DeviceSelect';
 import NotificationBell from './components/NotificationBell';
@@ -117,6 +118,7 @@ export default function App() {
   const [adjusting, setAdjusting] = useState(null); // entry đang ĐIỀU CHỈNH (người duyệt)
   const [prefill, setPrefill] = useState(null);
   const [viewing, setViewing] = useState(null); // entry đang xem chi tiết
+  const [importOpen, setImportOpen] = useState(false); // hộp Nhập lịch từ file
 
   // ===== Khung hình theo thiết bị =====
   // deviceMode: 'auto' (theo màn hình) | 'desktop' | 'mobile'. Lưu localStorage.
@@ -531,6 +533,15 @@ export default function App() {
           adjusting={adjusting}
           prefill={prefill}
           onClose={() => { setFormOpen(false); setEditing(null); setDuplicating(null); setAdjusting(null); setPrefill(null); }}
+          onSaved={refresh}
+        />
+      )}
+      {importOpen && (
+        <ImportSchedule
+          profile={profile}
+          leaders={leaders}
+          groups={pGroups}
+          onClose={() => setImportOpen(false)}
           onSaved={refresh}
         />
       )}
