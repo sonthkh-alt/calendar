@@ -9,7 +9,14 @@ import { toISODate, displayWeekDays, fmtTime, solarToLunar } from './dates';
 //  ?lammoi=60  phút giữa 2 lần nạp lại dữ liệu
 //  ?dung=10    giây dừng ở đầu và cuối trang trước/sau khi cuộn
 //  ?cho=1      hiện cả lịch CHỜ DUYỆT (mặc định chỉ lịch đã duyệt / đã điều chỉnh)
-export const TV_DEFAULTS = { dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false };
+//  KIỂU TRÌNH CHIẾU — mặc định SLIDE (lật trang vừa khít màn hình); ?kieu=cuon = cuộn chậm như cũ
+//  ?trang=12   giây cơ bản mỗi trang slide
+//  ?giaythe=3  giây cộng thêm cho MỖI thẻ lịch trên trang (trang nhiều lịch đứng lâu hơn để kịp đọc)
+export const TV_DEFAULTS = {
+  dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false,
+  style: 'slide', slideSeconds: 12, perCardSeconds: 3,
+};
+export const TV_SLIDE_MAX_SECONDS = 90; // trần thời gian 1 trang (trừ khi ?trang đặt lớn hơn)
 
 export function tvConfigFromSearch(search) {
   const p = new URLSearchParams(search || '');
@@ -25,7 +32,89 @@ export function tvConfigFromSearch(search) {
     refreshMinutes: num('lammoi', TV_DEFAULTS.refreshMinutes, 1, 24 * 60),
     pauseSeconds: num('dung', TV_DEFAULTS.pauseSeconds, 0, 120),
     includePending: ['1', 'true', 'co'].includes((p.get('cho') || '').toLowerCase()),
+    style: ['cuon', 'scroll'].includes((p.get('kieu') || '').toLowerCase()) ? 'scroll' : 'slide',
+    slideSeconds: num('trang', TV_DEFAULTS.slideSeconds, 3, 600),
+    perCardSeconds: num('giaythe', TV_DEFAULTS.perCardSeconds, 0, 60),
   };
+}
+
+// ===================== CHIA TRANG SLIDE (hàm thuần — chiều cao đo từ DOM, đơn vị px) =====================
+
+/** Thời gian 1 trang slide (ms) = giây cơ bản + giây × số thẻ, chặn trần. */
+export function slideDurationMs(cardCount, cfg) {
+  const base = cfg.slideSeconds ?? TV_DEFAULTS.slideSeconds;
+  const per = cfg.perCardSeconds ?? TV_DEFAULTS.perCardSeconds;
+  const cap = Math.max(TV_SLIDE_MAX_SECONDS, base);
+  return Math.round(Math.min(cap, base + per * (cardCount || 0)) * 1000);
+}
+
+/** Xếp lần lượt các phần tử cao `heights` vào các trang cao `avail`, cách nhau `gap`.
+ *  Phần tử cao hơn cả trang -> đứng riêng 1 trang. Trả mảng trang, mỗi trang = mảng chỉ số. */
+export function packColumn(heights, avail, gap = 0) {
+  const pages = [];
+  let cur = [], used = 0;
+  (heights || []).forEach((h, i) => {
+    if (cur.length && used + gap + h > avail + 0.5) { pages.push(cur); cur = []; used = 0; }
+    used += (cur.length ? gap : 0) + h;
+    cur.push(i);
+  });
+  if (cur.length) pages.push(cur);
+  return pages;
+}
+
+/** Lịch ngày: 2 cột Sáng | Chiều xếp trang độc lập; số trang = cột dài hơn (ít nhất 1). */
+export function packDayPages({ morning = [], afternoon = [] }, avail, gap = 0) {
+  const m = packColumn(morning, avail, gap);
+  const a = packColumn(afternoon, avail, gap);
+  const n = Math.max(1, m.length, a.length);
+  return Array.from({ length: n }, (_, i) => ({ morning: m[i] || [], afternoon: a[i] || [] }));
+}
+
+/** Chiều cao các HÀNG của lưới `cols` cột (hàng cao bằng thẻ cao nhất). */
+export function rowHeights(heights, cols = 3) {
+  const rows = [];
+  for (let i = 0; i < (heights || []).length; i += cols) rows.push(Math.max(...heights.slice(i, i + cols)));
+  return rows;
+}
+
+/**
+ * Lịch tuần: xếp các KHỐI NGÀY vào trang.
+ * days: [{ key, overhead, rows: [chiều cao hàng], rowGap }] — overhead = phần cố định của khối (băng tiêu đề,
+ * viền, đệm; ngày không có lịch: rows rỗng, overhead = cả khối). sectionGap = khoảng cách giữa 2 khối.
+ * Quy tắc: ngày vừa phần còn lại -> xếp tiếp; vừa 1 trang -> sang trang mới (KHÔNG cắt đôi); dài hơn 1 trang
+ * -> cắt theo hàng, phần sau ghi "(tiếp)".
+ * Trả: [[{ key, from, to, cont }]] — from/to là chỉ số HÀNG (to không tính).
+ */
+export function packWeekPages(days, avail, sectionGap = 0) {
+  const pages = [];
+  let cur = [], used = 0;
+  const flush = () => { if (cur.length) { pages.push(cur); cur = []; used = 0; } };
+  const blockH = (d, a, b) => d.overhead + d.rows.slice(a, b).reduce((s, h) => s + h, 0) + Math.max(0, b - a - 1) * (d.rowGap || 0);
+  const room = () => avail - used - (cur.length ? sectionGap : 0);
+  const put = (d, a, b) => { used += (cur.length ? sectionGap : 0) + blockH(d, a, b); cur.push({ key: d.key, from: a, to: b, cont: a > 0 }); };
+  for (const d of days || []) {
+    const n = d.rows.length;
+    const whole = blockH(d, 0, n);
+    if (whole <= room() + 0.5) { put(d, 0, n); continue; }
+    if (whole <= avail + 0.5 || n === 0) { flush(); put(d, 0, n); continue; }
+    let a = 0;
+    while (a < n) {
+      let b = a;
+      while (b < n && blockH(d, a, b + 1) <= room() + 0.5) b++;
+      if (b === a) {
+        if (cur.length) { flush(); continue; } // trang đang dở không đủ chỗ cho 1 hàng -> trang mới
+        b = a + 1; // 1 hàng cao hơn cả trang -> đứng riêng
+      }
+      put(d, a, b);
+      a = b;
+      if (a < n) flush();
+    }
+  }
+  flush();
+  // Trang CHỈ toàn ngày không có lịch (vd Chủ nhật trống bị đẩy sang trang cuối) -> bỏ, đỡ chiếu trang trống
+  const rowsOf = Object.fromEntries((days || []).map((d) => [d.key, d.rows.length]));
+  const useful = pages.filter((p) => p.some((s) => rowsOf[s.key] > 0));
+  return useful.length ? useful : pages.length ? [pages[0]] : [[]];
 }
 
 // Lịch nào được đưa lên màn hình công cộng

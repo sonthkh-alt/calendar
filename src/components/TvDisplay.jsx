@@ -1,16 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Users, Clock, CalendarDays, Building2, WifiOff } from 'lucide-react';
 import { getSession, signInWithPassword, GUEST } from '../lib/auth';
 import { fetchEntries, fetchLeaders } from '../lib/api';
 import { UNIT_NAME } from '../lib/constants';
 import { dayName, fmtDMY, fmtDM, toISODate, parseISO } from '../lib/dates';
-import { tvConfigFromSearch, tvDay, tvWeek, tvFetchRange, lunarLabel, scaledSpeed } from '../lib/tvDisplay';
+import {
+  tvConfigFromSearch, tvDay, tvWeek, tvFetchRange, lunarLabel, scaledSpeed,
+  slideDurationMs, packDayPages, packWeekPages, rowHeights,
+} from '../lib/tvDisplay';
+
+const WEEK_COLS = 3; // số cột thẻ lịch mỗi ngày ở Lịch tuần
 
 /**
  * TRÌNH CHIẾU LỊCH CÔNG TÁC TRÊN MÀN HÌNH LED (đường link riêng: /trinh-chieu).
- * - Mặc định: LỊCH NGÀY (hôm nay). Nội dung dài hơn màn hình -> tự cuộn chậm, lặp lại.
- * - Sau `ngay` phút -> LỊCH TUẦN (gọn): dừng ở đầu trang, cuộn chậm tới hết, dừng ở cuối,
- *   rồi quay về LỊCH NGÀY. Lặp mãi.
+ * KIỂU SLIDE (mặc định): nội dung chia thành các TRANG vừa khít màn hình (đo chiều cao thẻ thật),
+ * mỗi trang đứng `trang` giây + `giaythe` giây/thẻ rồi trượt sang trang sau.
+ * - LỊCH NGÀY (hôm nay) trong `ngay` phút (nhiều trang -> lật vòng) -> LỊCH TUẦN: lật từng trang tới hết
+ *   -> quay về LỊCH NGÀY. Lặp mãi.
+ * KIỂU CUỘN (?kieu=cuon): như bản đầu — cuộn chậm từ đầu tới cuối.
  * - Cứ `lammoi` phút nạp lại dữ liệu (không làm gián đoạn đang chiếu); mất mạng -> giữ dữ liệu cũ.
  * - Tự vào bằng tài khoản KHÁCH (chỉ xem). Trang chính https://.../ không thay đổi gì.
  */
@@ -98,6 +105,12 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
       <div className="relative flex-1 min-h-0 mx-[1.2em] mb-[0.6em] rounded-[0.8em] bg-[#fffaf0] text-slate-900 overflow-hidden shadow-2xl">
         {!ready ? (
           <Centered>Đang tải lịch công tác…</Centered>
+        ) : config.style === 'slide' ? (
+          mode === 'day' ? (
+            <SlideDeck key={`sd${cycle}`} kind="day" day={day} date={today} config={config} loop />
+          ) : (
+            <SlideDeck key={`sw${cycle}`} kind="week" week={week} todayISO={todayISO} config={config} onDone={backToDay} />
+          )
         ) : mode === 'day' ? (
           <AutoScroller key={`d${cycle}`} loop config={config}>
             <DayBoard day={day} date={today} />
@@ -114,7 +127,9 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
         <span>
           {mode === 'day'
             ? `Lịch hôm nay · chuyển sang Lịch tuần sau ${config.dayMinutes} phút`
-            : 'Lịch tuần · tự cuộn tới hết rồi trở về Lịch hôm nay'}
+            : config.style === 'slide'
+              ? 'Lịch tuần · tự chuyển trang, hết tuần trở về Lịch hôm nay'
+              : 'Lịch tuần · tự cuộn tới hết rồi trở về Lịch hôm nay'}
         </span>
         <span className="flex items-center gap-[0.4em]">
           {error && <span className="flex items-center gap-[0.3em] text-amber-300"><WifiOff className="w-[1.1em] h-[1.1em]" /> Mất kết nối — đang hiển thị dữ liệu đã tải</span>}
@@ -211,9 +226,211 @@ function WeekBoard({ week, todayISO }) {
   );
 }
 
-function TvCard({ c, big }) {
+// ===================== KIỂU SLIDE =====================
+/**
+ * Bộ trình chiếu slide. Một LỚP ĐO ẨN dựng toàn bộ nội dung bằng CHÍNH bố cục của trang slide -> đọc chiều
+ * cao thẻ / khối ngày / vùng chứa -> xếp trang (packDayPages / packWeekPages). Đo lại khi đổi dữ liệu, đổi cỡ
+ * màn hình, phông chữ nạp xong.
+ * loop: lật vòng mãi (Lịch ngày); không loop: lật tới trang cuối rồi onDone() (Lịch tuần).
+ */
+function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDone }) {
+  const measureRef = useRef(null);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const [pages, setPages] = useState(null); // null = chưa đo
+  const [idx, setIdx] = useState(0);
+  const [slideStart, setSlideStart] = useState(() => Date.now());
+  const sizeKey = useBoxSizeKey(measureRef);
+  const fontsTick = useFontsReady();
+
+  useLayoutEffect(() => {
+    const root = measureRef.current;
+    if (!root) return;
+    setPages(kind === 'day' ? measureDayPages(root) : measureWeekPages(root, week));
+  }, [kind, day, week, sizeKey, fontsTick]);
+
+  const n = pages?.length || 1;
+  const cur = Math.min(idx, n - 1);
+  const measured = pages != null;
+
+  // Nội dung trang đang chiếu
+  const view = useMemo(() => {
+    if (kind === 'day') {
+      const p = pages?.[cur];
+      if (!p) return { day, count: day.morning.length + day.afternoon.length };
+      const d = { morning: p.morning.map((i) => day.morning[i]), afternoon: p.afternoon.map((i) => day.afternoon[i]) };
+      return { day: d, count: d.morning.length + d.afternoon.length };
+    }
+    const byIso = Object.fromEntries(week.map((w) => [w.iso, w]));
+    const secs = pages?.[cur]
+      ? pages[cur].map((s) => ({ ...byIso[s.key], cards: byIso[s.key].cards.slice(s.from * WEEK_COLS, s.to * WEEK_COLS), cont: s.cont }))
+      : week.map((w) => ({ ...w, cont: false }));
+    return { sections: secs, count: secs.reduce((t, s) => t + s.cards.length, 0) };
+  }, [kind, day, week, pages, cur]);
+
+  const ms = slideDurationMs(view.count, config);
+  const still = loop && n <= 1; // Lịch ngày vừa 1 trang -> đứng yên
+
+  useEffect(() => {
+    if (!measured || still) return undefined;
+    const t = setTimeout(() => {
+      if (cur + 1 < n) { setIdx(cur + 1); setSlideStart(Date.now()); }
+      else if (loop) { setIdx(0); setSlideStart(Date.now()); }
+      else doneRef.current?.();
+    }, ms);
+    return () => clearTimeout(t);
+  }, [measured, still, cur, n, loop, ms]);
+
+  const render = (measure) => (kind === 'day'
+    ? <DaySlide day={measure ? day : view.day} date={date} page={cur} total={n} measure={measure} />
+    : <WeekSlide sections={measure ? week.map((w) => ({ ...w, cont: false })) : view.sections} week={week} todayISO={todayISO} page={cur} total={n} />);
+
   return (
-    <div className={`rounded-[0.6em] border-[0.12em] ${c.atOffice ? 'border-amber-300 bg-amber-50/60' : 'border-emerald-300 bg-emerald-50/50'} ${big ? 'p-[0.8em]' : 'p-[0.6em]'}`}>
+    <div className="absolute inset-0">
+      <div key={`${kind}-${cur}`} className="absolute inset-0 animate-tvSlideIn">{render(false)}</div>
+      <div ref={measureRef} aria-hidden className="absolute inset-0 invisible pointer-events-none overflow-hidden">{render(true)}</div>
+      {!still && (
+        <div className="absolute right-[1.2em] bottom-[0.7em] flex items-center gap-[0.6em] text-[0.95em] font-semibold text-red-800">
+          {n > 1 && (
+            <span className="flex gap-[0.35em]">
+              {Array.from({ length: n }, (_, i) => (
+                <span key={i} className={`h-[0.55em] rounded-full transition-all duration-500 ${i === cur ? 'w-[1.8em] bg-red-700' : 'w-[0.55em] bg-red-200'}`} />
+              ))}
+            </span>
+          )}
+          <span className="tabular-nums">Trang {cur + 1}/{n}</span>
+        </div>
+      )}
+      {/* Lịch tuần: thanh thời gian của trang. Lịch ngày đã có thanh "còn bao lâu sang Lịch tuần" bên ngoài. */}
+      {!loop && <TimeBar key={`tb${cur}-${slideStart}`} start={slideStart} ms={ms} />}
+    </div>
+  );
+}
+
+// Đo Lịch ngày: chiều cao vùng chứa thẻ của mỗi cột + chiều cao từng thẻ -> trang
+function measureDayPages(root) {
+  const col = (k) => root.querySelector(`[data-list="${k}"]`);
+  const m = col('sang'), a = col('chieu');
+  if (!m || !a) return [{ morning: [], afternoon: [] }];
+  const hs = (el) => [...el.querySelectorAll(':scope > [data-card]')].map((c) => c.getBoundingClientRect().height);
+  const gap = parseFloat(getComputedStyle(m).rowGap) || 0;
+  return packDayPages({ morning: hs(m), afternoon: hs(a) }, m.clientHeight, gap);
+}
+
+// Đo Lịch tuần: vùng chứa, từng khối ngày (phần cố định + chiều cao các hàng thẻ) -> trang
+function measureWeekPages(root, week) {
+  const area = root.querySelector('[data-area]');
+  if (!area) return [[]];
+  const sectionGap = parseFloat(getComputedStyle(area).rowGap) || 0;
+  const days = week.map((w) => {
+    const sec = area.querySelector(`[data-sec="${w.iso}"]`);
+    const full = sec ? sec.getBoundingClientRect().height : 0;
+    const grid = sec?.querySelector('[data-grid]');
+    if (!grid) return { key: w.iso, overhead: full, rows: [], rowGap: 0 };
+    const rows = rowHeights([...grid.querySelectorAll(':scope > [data-card]')].map((c) => c.getBoundingClientRect().height), WEEK_COLS);
+    const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+    const rowsTotal = rows.reduce((s, h) => s + h, 0) + Math.max(0, rows.length - 1) * rowGap;
+    return { key: w.iso, overhead: full - rowsTotal, rows, rowGap };
+  });
+  return packWeekPages(days, area.clientHeight, sectionGap);
+}
+
+// Trang slide LỊCH NGÀY: tiêu đề + 2 cột Sáng | Chiều (vùng thẻ cao cố định -> đo được chỗ trống)
+function DaySlide({ day, date, page, total, measure }) {
+  const empty = !day.morning.length && !day.afternoon.length && page === 0;
+  return (
+    <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.2em] border-red-700">
+        <CalendarDays className="w-[1.9em] h-[1.9em] text-red-700" />
+        <h2 className="text-[1.9em] font-extrabold text-red-800 uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
+        {!measure && total > 1 && <span className="ml-auto text-[1.2em] font-bold text-red-700/80">({page + 1}/{total})</span>}
+      </div>
+      {empty && !measure ? (
+        <div className="flex-1 flex items-center justify-center text-[2em] text-slate-500">Hôm nay không có lịch công tác.</div>
+      ) : (
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-[1.2em]">
+          {[['sang', 'SÁNG', day.morning], ['chieu', 'CHIỀU', day.afternoon]].map(([k, label, cards]) => (
+            <section key={k} className="min-h-0 flex flex-col">
+              <div className="shrink-0 mb-[0.6em]">
+                <h3 className="inline-block px-[0.8em] py-[0.3em] rounded-[0.4em] bg-red-700 text-white text-[1.4em] font-extrabold tracking-wider">{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
+              </div>
+              <div data-list={k} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.8em]">
+                {cards.length
+                  ? cards.map((c) => <TvCard key={c.key} c={c} big data-card="" className="shrink-0" />)
+                  : page === 0 && <p className="text-[1.3em] text-slate-400 italic px-[0.4em]">Không có lịch</p>}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Trang slide LỊCH TUẦN: tiêu đề tuần + các khối ngày (băng tiêu đề + lưới 3 cột)
+function WeekSlide({ sections, week, todayISO, page, total }) {
+  const first = week[0]?.date, last = week[week.length - 1]?.date;
+  return (
+    <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.7em] pb-[0.4em] border-b-[0.2em] border-red-700">
+        <CalendarDays className="w-[1.7em] h-[1.7em] text-red-700" />
+        <h2 className="text-[1.7em] font-extrabold text-red-800 uppercase">Lịch công tác tuần{first ? ` ${fmtDM(first)} – ${fmtDMY(last)}` : ''}</h2>
+        {total > 1 && <span className="ml-auto text-[1.2em] font-bold text-red-700/80">({page + 1}/{total})</span>}
+      </div>
+      <div data-area="" className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.9em]">
+        {sections.map(({ date, iso, cards, cont }) => {
+          const isToday = iso === todayISO;
+          return (
+            <section key={iso} data-sec={iso} className={`shrink-0 rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-amber-400' : 'border-red-200'}`}>
+              <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.4em] ${isToday ? 'bg-gradient-to-r from-amber-300 to-amber-200 text-red-900' : 'bg-gradient-to-r from-red-800 to-red-600 text-white'}`}>
+                <CalendarDays className="w-[1.4em] h-[1.4em]" />
+                <span className="text-[1.45em] font-extrabold">{dayName(date)}</span>
+                <span className="text-[1.25em] font-bold opacity-90">{fmtDM(date)}</span>
+                {cont && <span className="text-[1.05em] font-semibold opacity-90">(tiếp)</span>}
+                {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-red-700 text-white text-[0.9em] font-bold">HÔM NAY</span>}
+              </div>
+              {cards.length ? (
+                <div data-grid="" className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-white">
+                  {cards.map((c) => <TvCard key={c.key} c={c} data-card="" />)}
+                </div>
+              ) : (
+                <p className="px-[1em] py-[0.45em] bg-white text-[1.05em] text-slate-400 italic">Không có lịch công tác</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Khóa kích thước khung (đổi -> đo lại)
+function useBoxSizeKey(ref) {
+  const [key, setKey] = useState('');
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setKey(`${Math.round(e.contentRect.width)}x${Math.round(e.contentRect.height)}`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return key;
+}
+
+// Phông chữ web nạp xong -> chiều cao chữ đổi -> đo lại
+function useFontsReady() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    document.fonts?.ready?.then(() => { if (alive) setTick((t) => t + 1); });
+    return () => { alive = false; };
+  }, []);
+  return tick;
+}
+
+function TvCard({ c, big, className = '', ...rest }) {
+  return (
+    <div {...rest} className={`rounded-[0.6em] border-[0.12em] ${c.atOffice ? 'border-amber-300 bg-amber-50/60' : 'border-emerald-300 bg-emerald-50/50'} ${big ? 'p-[0.8em]' : 'p-[0.6em]'} ${className}`}>
       <p className={`${big ? 'text-[1.45em]' : 'text-[1.12em]'} leading-snug font-bold text-slate-900`}>
         <span className="inline-flex items-center gap-[0.25em] mr-[0.45em] px-[0.45em] rounded-[0.35em] bg-white border border-red-300 text-red-700 font-extrabold align-[0.08em]">
           <Clock className="w-[0.9em] h-[0.9em]" />{c.time}

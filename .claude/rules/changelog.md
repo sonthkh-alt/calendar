@@ -1,5 +1,17 @@
 # Nhật ký dự án
 
+## 2026-12-04 (chiều) — Trình chiếu LED chuyển sang KIỂU SLIDE (lật trang)
+- /trinh-chieu mặc định chia nội dung thành các TRANG VỪA KHÍT MÀN HÌNH (đo chiều cao thẻ thật trên lớp ẩn, đúng
+  bố cục trang), mỗi trang trượt vào nhẹ, đứng yên để đọc rồi sang trang sau; có chấm chỉ trang + "Trang i/n" +
+  thanh thời gian. Không còn chữ chạy -> dễ đọc từ xa.
+- Lịch ngày: 2 cột Sáng | Chiều chia trang độc lập; vừa 1 trang thì đứng yên, nhiều trang thì lật vòng; sau
+  ?ngay phút -> Lịch tuần lật từng trang tới hết -> về Lịch ngày. Ngày vừa 1 trang KHÔNG bị cắt đôi; ngày dài hơn
+  1 trang cắt theo hàng, ghi "(tiếp)"; trang chỉ toàn ngày không có lịch bị bỏ.
+- Thời gian 1 trang = ?trang (mặc định 12 giây) + ?giaythe (mặc định 3 giây) × số thẻ, tối đa 90 giây.
+  Kiểu cuộn cũ vẫn dùng được: ?kieu=cuon.
+- Kiểm chứng: test:tv 31/31; Chrome thật dữ liệu giả 1920×1080 và 1366×768: đủ 12/12 thẻ ngày, 34/34 thẻ tuần,
+  không trang nào tràn, vòng ngày -> tuần -> ngày đúng nhịp.
+
 ## 2026-12-04 — Đường link TRÌNH CHIẾU cho màn hình LED tầng 1: /trinh-chieu
 - https://calendar-beta-lac.vercel.app/trinh-chieu (trang chính "/" giữ nguyên để nhập / xem).
 - Mặc định LỊCH NGÀY (hôm nay, 2 khối Sáng | Chiều, chữ lớn); sau 5 phút -> LỊCH TUẦN (gọn): dừng 10 giây ở

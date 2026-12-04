@@ -16,8 +16,9 @@ const eq = (name, got, want) => {
 };
 
 console.log('\n[1] Cấu hình qua đường link');
-eq('mặc định', T.tvConfigFromSearch(''), { dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false });
-eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true });
+eq('mặc định (kiểu slide)', T.tvConfigFromSearch(''), { dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false, style: 'slide', slideSeconds: 12, perCardSeconds: 3 });
+eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true, style: 'slide', slideSeconds: 12, perCardSeconds: 3 });
+eq('?kieu=cuon&trang=20&giaythe=0', (({ style, slideSeconds, perCardSeconds }) => ({ style, slideSeconds, perCardSeconds }))(T.tvConfigFromSearch('?kieu=cuon&trang=20&giaythe=0')), { style: 'scroll', slideSeconds: 20, perCardSeconds: 0 });
 eq('giá trị sai -> mặc định', T.tvConfigFromSearch('?ngay=abc&tocdo=0').dayMinutes + T.tvConfigFromSearch('?tocdo=0').speed, 5 + 22);
 
 console.log('\n[2] Thẻ lịch trong ngày');
@@ -52,6 +53,26 @@ eq('khoảng nạp phủ tuần', T.tvFetchRange(new Date(2026, 11, 4)), { from:
 eq('Can Chi 2026 = Bính Ngọ, 2025 = Ất Tỵ', [T.canChiYear(2026), T.canChiYear(2025)], ['Bính Ngọ', 'Ất Tỵ']);
 eq('âm lịch 04/12/2026', T.lunarLabel(new Date(2026, 11, 4)), '26/10 năm Bính Ngọ');
 eq('tốc độ theo chiều cao màn hình (2160 -> gấp đôi)', T.scaledSpeed(22, 2160), 44);
+
+console.log('\n[4] Chia trang slide');
+const cfg = T.tvConfigFromSearch('');
+eq('thời gian trang: 12s + 3s/thẻ, trần 90s', [T.slideDurationMs(0, cfg), T.slideDurationMs(5, cfg), T.slideDurationMs(40, cfg)], [12000, 27000, 90000]);
+eq('?trang=120 lớn hơn trần -> theo trang', T.slideDurationMs(10, { slideSeconds: 120, perCardSeconds: 3 }), 120000);
+eq('cột: xếp vừa trang, có khoảng cách', T.packColumn([100, 100, 100, 100], 300, 10), [[0, 1], [2, 3]]);
+eq('cột: vừa khít (100+10+100+10+100=320)', T.packColumn([100, 100, 100], 320, 10), [[0, 1, 2]]);
+eq('cột: thẻ cao hơn trang đứng riêng', T.packColumn([50, 500, 50], 300, 0), [[0], [1], [2]]);
+eq('ngày: số trang = cột dài hơn', T.packDayPages({ morning: [200, 200, 200], afternoon: [100] }, 450, 10), [{ morning: [0, 1], afternoon: [0] }, { morning: [2], afternoon: [] }]);
+eq('ngày trống -> 1 trang rỗng', T.packDayPages({}, 400, 10), [{ morning: [], afternoon: [] }]);
+eq('hàng lưới 3 cột = thẻ cao nhất', T.rowHeights([80, 120, 90, 60], 3), [120, 60]);
+const W = (key, rows, overhead = 60) => ({ key, overhead, rows, rowGap: 10 });
+eq('tuần: ngày ngắn xếp chung trang', T.packWeekPages([W('a', [100]), W('b', [100]), W('c', [], 40)], 600, 20),
+  [[{ key: 'a', from: 0, to: 1, cont: false }, { key: 'b', from: 0, to: 1, cont: false }, { key: 'c', from: 0, to: 0, cont: false }]]);
+eq('tuần: ngày vừa 1 trang KHÔNG bị cắt đôi -> sang trang mới', T.packWeekPages([W('a', [200]), W('b', [100, 100, 100])], 500, 20).map((p) => p.map((s) => s.key + s.from + '-' + s.to)), [['a0-1'], ['b0-3']]);
+eq('tuần: ngày dài hơn 1 trang -> cắt theo hàng, phần sau là (tiếp)', T.packWeekPages([W('a', [150, 150, 150, 150])], 400, 20).map((p) => p.map((s) => [s.from, s.to, s.cont])), [[[0, 2, false]], [[2, 4, true]]]);
+eq('tuần: hàng cao hơn cả trang vẫn có trang riêng', T.packWeekPages([W('a', [900, 100])], 400, 20).map((p) => p.map((s) => [s.from, s.to])), [[[0, 1]], [[1, 2]]]);
+eq('tuần: trang chỉ toàn ngày trống bị bỏ', T.packWeekPages([W('a', [300]), W('b', [], 120)], 400, 20).map((p) => p.map((s) => s.key)), [['a']]);
+eq('tuần: cả tuần không có lịch -> vẫn 1 trang', T.packWeekPages([W('a', [], 300), W('b', [], 300)], 400, 20).map((p) => p.map((s) => s.key)), [['a']]);
+eq('tuần rỗng -> 1 trang rỗng', T.packWeekPages([], 400, 20), [[]]);
 
 try { unlinkSync(new URL('./.tvDisplay.cjs', import.meta.url)); } catch { /* bỏ qua */ }
 console.log(`\n${pass} đạt, ${fail} lỗi`);
