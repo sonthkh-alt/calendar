@@ -74,6 +74,21 @@ eq('tuần: trang chỉ toàn ngày trống bị bỏ', T.packWeekPages([W('a', 
 eq('tuần: cả tuần không có lịch -> vẫn 1 trang', T.packWeekPages([W('a', [], 300), W('b', [], 300)], 400, 20).map((p) => p.map((s) => s.key)), [['a']]);
 eq('tuần rỗng -> 1 trang rỗng', T.packWeekPages([], 400, 20), [[]]);
 
+console.log('\n[5] Lịch ngày vừa 1 khung hình');
+eq('chia cột: 6 thẻ sáng, 1 thẻ chiều -> buổi chiều chỉ 1 cột', T.dayLayoutCandidates(6, 1, 4), [[1, 1], [2, 1], [3, 1]]);
+eq('chia cột: buổi trống vẫn 1 cột', T.dayLayoutCandidates(0, 0, 5), [[1, 1]]);
+eq('chia cột: 3 + 3, tối đa 4 cột', T.dayLayoutCandidates(3, 3, 4), [[1, 1], [1, 2], [2, 1], [1, 3], [2, 2], [3, 1]]);
+// chiều cao giả lập: tỉ lệ bậc 2 theo cỡ chữ (chữ to -> xuống dòng nhiều hơn)
+const H = (base) => (s) => base * s * s;
+eq('dò cỡ: ít nội dung -> cỡ tối đa', T.fitScale(H(100), 800), { scale: 1.5, fits: true, height: 225 });
+eq('dò cỡ: quá nhiều -> không vừa ở cỡ tối thiểu', T.fitScale(H(5000), 800).fits, false);
+const f = T.fitScale(H(1000), 800);
+eq('dò cỡ: lớn nhất mà vẫn vừa (≈√0.8)', [f.fits, f.height <= 800, Math.abs(f.scale - Math.sqrt(0.8)) < 0.01], [true, true, true]);
+eq('chọn: cỡ ngang nhau -> ít cột hơn', T.pickDayLayout([{ cols: [1, 1], scale: 1.0, fits: true }, { cols: [2, 1], scale: 1.02, fits: true }]).cols, [1, 1]);
+eq('chọn: nhiều cột cho chữ to hơn rõ -> nhiều cột', T.pickDayLayout([{ cols: [1, 1], scale: 0.7, fits: true }, { cols: [2, 1], scale: 1.1, fits: true }]).cols, [2, 1]);
+eq('chọn: vừa khung luôn hơn không vừa', T.pickDayLayout([{ cols: [1, 1], scale: 0.55, fits: false, height: 900 }, { cols: [3, 1], scale: 0.6, fits: true }]).cols, [3, 1]);
+eq('chọn: đều không vừa -> thấp nhất', T.pickDayLayout([{ cols: [1, 1], scale: 0.55, fits: false, height: 1500 }, { cols: [2, 2], scale: 0.55, fits: false, height: 1100 }]).cols, [2, 2]);
+
 try { unlinkSync(new URL('./.tvDisplay.cjs', import.meta.url)); } catch { /* bỏ qua */ }
 console.log(`\n${pass} đạt, ${fail} lỗi`);
 process.exit(fail ? 1 : 0);

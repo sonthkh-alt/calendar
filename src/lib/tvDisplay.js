@@ -198,3 +198,54 @@ export function lunarLabel(date) {
 
 /** Tốc độ cuộn thực tế (px/giây) theo chiều cao màn hình: cấu hình tính cho màn 1080 điểm ảnh. */
 export const scaledSpeed = (speed, viewportHeight) => speed * Math.max(0.4, (viewportHeight || 1080) / 1080);
+
+// ===================== LỊCH NGÀY VỪA 1 KHUNG HÌNH (kiểu cuộn mặc định) =====================
+/** Giới hạn cỡ chữ (hệ số so với cỡ chuẩn) và số cột tối đa của Lịch ngày. */
+export const TV_FIT = { minScale: 0.55, maxScale: 1.5, maxCols: 5 };
+
+/**
+ * Các cách chia cột [cột Sáng, cột Chiều] để thử: tổng 2..maxCols cột, mỗi buổi ít nhất 1 cột và không
+ * nhiều cột hơn số thẻ của buổi đó (buổi nhiều lịch được nhiều cột hơn). Xếp từ ít cột tới nhiều cột.
+ */
+export function dayLayoutCandidates(nMorning, nAfternoon, maxCols = TV_FIT.maxCols) {
+  const capM = Math.max(1, nMorning), capA = Math.max(1, nAfternoon);
+  const out = [];
+  for (let k = 2; k <= maxCols; k++) {
+    for (let m = 1; m < k; m++) if (m <= capM && k - m <= capA) out.push([m, k - m]);
+  }
+  return out.length ? out : [[1, 1]];
+}
+
+/**
+ * Dò cỡ chữ LỚN NHẤT để nội dung vừa chiều cao `avail`. heightAt(scale) -> chiều cao đo được.
+ * Trả { scale, fits, height }: vừa ở cỡ tối đa -> tối đa; không vừa cả ở cỡ tối thiểu -> fits=false.
+ */
+export function fitScale(heightAt, avail, { min = TV_FIT.minScale, max = TV_FIT.maxScale, steps = 12 } = {}) {
+  const hMax = heightAt(max);
+  if (hMax <= avail) return { scale: max, fits: true, height: hMax };
+  const hMin = heightAt(min);
+  if (hMin > avail) return { scale: min, fits: false, height: hMin };
+  let lo = min, hi = max, hLo = hMin;
+  for (let i = 0; i < steps; i++) {
+    const mid = (lo + hi) / 2;
+    const h = heightAt(mid);
+    if (h <= avail) { lo = mid; hLo = h; } else hi = mid;
+  }
+  return { scale: lo, fits: true, height: hLo };
+}
+
+/**
+ * Chọn bố cục tốt nhất: ưu tiên bố cục vừa khung; trong số đó cỡ chữ LỚN nhất (hơn ≥3% mới tính là hơn,
+ * ngang nhau thì ít cột hơn — dễ đọc). Không bố cục nào vừa -> chọn cái thấp nhất (ít phải cuộn nhất).
+ */
+export function pickDayLayout(results) {
+  const cols = (r) => r.cols[0] + r.cols[1];
+  return results.reduce((best, r) => {
+    if (!best) return r;
+    if (r.fits !== best.fits) return r.fits ? r : best;
+    if (!r.fits) return r.height < best.height ? r : best;
+    if (r.scale > best.scale * 1.03) return r;
+    if (r.scale >= best.scale / 1.03 && cols(r) < cols(best)) return r;
+    return best;
+  }, null);
+}

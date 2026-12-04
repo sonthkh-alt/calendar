@@ -1,5 +1,14 @@
 # Nhật ký dự án
 
+## 2026-12-04 (tối) — Trình chiếu LED: LỊCH NGÀY tự sắp cột + phóng/thu cỡ chữ cho vừa 1 khung hình
+- Lịch ngày (kiểu cuộn mặc định) không cuộn nữa: lớp đo ẩn thử mọi cách chia cột (Sáng/Chiều, tổng 2–5 cột, buổi
+  nhiều lịch được nhiều cột hơn; thẻ xếp dọc theo thứ tự, không cắt đôi) và dò cỡ chữ lớn nhất còn vừa khung
+  (hệ số 0,55–1,5 so với cỡ chuẩn; ngang nhau thì chọn ít cột). Ít lịch -> chữ to; nhiều lịch -> nhiều cột, chữ nhỏ
+  lại. Đo lại khi đổi dữ liệu / cỡ màn hình / phông. Chỉ khi chữ đã nhỏ tối thiểu vẫn không vừa mới cuộn chậm.
+- Hàm thuần tvDisplay: `dayLayoutCandidates`, `fitScale`, `pickDayLayout` (TV_FIT). test:tv 41/41.
+- Kiểm chứng Chrome thật (dữ liệu giả): 1920×1080 — 2 lịch: chữ tối đa; 7 lịch: 2+2 cột; 11 lịch (9 sáng): 4+1 cột;
+  1366×768 — 10 lịch: 3+2 cột; đều vừa khít, 0 thẻ bị cắt. 26 lịch/ngày -> chuyển sang cuộn.
+
 ## 2026-12-04 (chiều, cuối) — Trình chiếu LED: dừng 5 giây ở đầu và cuối trang (trước 10 giây)
 - TV_DEFAULTS.pauseSeconds 10 -> 5; vẫn chỉnh được bằng ?dung=.
 

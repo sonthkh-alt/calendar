@@ -7,13 +7,15 @@ import { dayName, fmtDMY, fmtDM, toISODate, parseISO } from '../lib/dates';
 import {
   tvConfigFromSearch, tvDay, tvWeek, tvFetchRange, lunarLabel, scaledSpeed,
   slideDurationMs, packDayPages, packWeekPages, rowHeights,
+  dayLayoutCandidates, fitScale, pickDayLayout,
 } from '../lib/tvDisplay';
 
 const WEEK_COLS = 3; // số cột thẻ lịch mỗi ngày ở Lịch tuần
 
 /**
  * TRÌNH CHIẾU LỊCH CÔNG TÁC TRÊN MÀN HÌNH LED (đường link riêng: /trinh-chieu).
- * KIỂU CUỘN CHẬM (mặc định): Lịch ngày dài hơn màn hình -> cuộn chậm, lặp; sau `ngay` phút -> Lịch tuần: dừng ở
+ * KIỂU CUỘN CHẬM (mặc định): Lịch ngày TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ để hiện đủ trong 1 khung hình (đứng yên;
+ *   chỉ cuộn khi chữ đã nhỏ tối thiểu vẫn không vừa); sau `ngay` phút -> Lịch tuần: dừng ở
  *   đầu, cuộn chậm tới hết, dừng ở cuối -> về Lịch ngày. Lặp mãi.
  * KIỂU SLIDE (?kieu=trang, tùy chọn): nội dung chia thành các TRANG vừa khít màn hình (đo chiều cao thẻ thật),
  * mỗi trang đứng `trang` giây + `giaythe` giây/thẻ rồi trượt sang trang sau.
@@ -113,9 +115,7 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
             <SlideDeck key={`sw${cycle}`} kind="week" week={week} todayISO={todayISO} config={config} onDone={backToDay} />
           )
         ) : mode === 'day' ? (
-          <AutoScroller key={`d${cycle}`} loop config={config}>
-            <DayBoard day={day} date={today} />
-          </AutoScroller>
+          <DayBoard key={`d${cycle}`} day={day} date={today} config={config} />
         ) : (
           <AutoScroller key={`w${cycle}`} config={config} onDone={backToDay}>
             <WeekBoard week={week} todayISO={todayISO} />
@@ -172,29 +172,82 @@ function TvHeader({ now, mode }) {
   );
 }
 
-// ---------- LỊCH NGÀY: 2 khối Sáng | Chiều cạnh nhau ----------
-function DayBoard({ day, date }) {
+// ---------- LỊCH NGÀY: 2 khối Sáng | Chiều — TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ cho vừa 1 khung hình ----------
+/**
+ * Một LỚP ĐO ẨN dựng cùng nội dung; thử mọi cách chia cột (buổi nhiều lịch được nhiều cột hơn) và dò cỡ chữ
+ * lớn nhất mà vẫn vừa chiều cao khung -> hiển thị đứng yên, không cuộn. Đo lại khi đổi dữ liệu / cỡ màn hình /
+ * phông chữ. Chỉ khi chữ đã nhỏ tới mức tối thiểu vẫn không vừa mới cuộn chậm (dự phòng).
+ */
+function DayBoard({ day, date, config }) {
   const empty = !day.morning.length && !day.afternoon.length;
+  const boxRef = useRef(null);
+  const measRef = useRef(null);
+  const sizeKey = useBoxSizeKey(boxRef);
+  const fonts = useFontsReady();
+  const [fit, setFit] = useState({ cols: [1, 1], scale: 1, fits: true });
+
+  useLayoutEffect(() => {
+    const box = boxRef.current, grid = measRef.current;
+    if (empty || !box || !grid) return;
+    const avail = box.clientHeight;
+    if (avail < 20) return;
+    const lists = grid.querySelectorAll('[data-list]');
+    const heightAt = (cols) => (scale) => {
+      grid.style.fontSize = `${scale}em`;
+      grid.style.gridTemplateColumns = gridCols(cols);
+      lists[0].style.columnCount = cols[0];
+      lists[1].style.columnCount = cols[1];
+      return grid.offsetHeight;
+    };
+    const results = dayLayoutCandidates(day.morning.length, day.afternoon.length)
+      .map((cols) => ({ cols, ...fitScale(heightAt(cols), avail) }));
+    const best = pickDayLayout(results);
+    setFit((f) => (f.cols[0] === best.cols[0] && f.cols[1] === best.cols[1] && f.fits === best.fits
+      && Math.abs(f.scale - best.scale) < 0.005 ? f : best));
+  }, [day, empty, sizeKey, fonts]);
+
   return (
-    <div className="p-[1.2em]">
-      <div className="flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.2em] border-red-700">
+    <div className="absolute inset-0 flex flex-col p-[1.2em]">
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.2em] border-red-700">
         <CalendarDays className="w-[1.9em] h-[1.9em] text-red-700" />
         <h2 className="text-[1.9em] font-extrabold text-red-800 uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
       </div>
       {empty ? (
         <p className="py-[3em] text-center text-[1.8em] text-slate-500">Hôm nay không có lịch công tác.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-[1.2em]">
-          {[['SÁNG', day.morning], ['CHIỀU', day.afternoon]].map(([label, cards]) => (
-            <section key={label}>
-              <h3 className="mb-[0.6em] px-[0.8em] py-[0.3em] inline-block rounded-[0.4em] bg-red-700 text-white text-[1.4em] font-extrabold tracking-wider">{label}</h3>
-              <div className="space-y-[0.8em]">
-                {cards.length ? cards.map((c) => <TvCard key={c.key} c={c} big />) : <p className="text-[1.3em] text-slate-400 italic px-[0.4em]">Không có lịch</p>}
-              </div>
-            </section>
-          ))}
+        <div ref={boxRef} className="relative flex-1 min-h-0 overflow-hidden">
+          <div aria-hidden className="absolute inset-x-0 top-0 invisible pointer-events-none">
+            <SessionGrid day={day} cols={[1, 1]} scale={1} gridRef={measRef} />
+          </div>
+          {fit.fits ? (
+            <SessionGrid day={day} cols={fit.cols} scale={fit.scale} />
+          ) : (
+            <AutoScroller loop config={config}>
+              <SessionGrid day={day} cols={fit.cols} scale={fit.scale} />
+            </AutoScroller>
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+const gridCols = (cols) => `minmax(0, ${cols[0]}fr) minmax(0, ${cols[1]}fr)`;
+
+// Khối Sáng | Chiều: mỗi buổi chia `cols` cột (thẻ xếp dọc từng cột theo thứ tự, không cắt đôi thẻ)
+function SessionGrid({ day, cols, scale, gridRef }) {
+  return (
+    <div ref={gridRef} className="grid gap-x-[1.2em]" style={{ fontSize: `${scale}em`, gridTemplateColumns: gridCols(cols) }}>
+      {[['SÁNG', day.morning, cols[0]], ['CHIỀU', day.afternoon, cols[1]]].map(([label, cards, n]) => (
+        <section key={label} className="min-w-0">
+          <h3 className="mb-[0.6em] px-[0.8em] py-[0.3em] inline-block rounded-[0.4em] bg-red-700 text-white text-[1.4em] font-extrabold tracking-wider">{label}</h3>
+          <div data-list={label} style={{ columnCount: n, columnGap: '0.8em' }}>
+            {cards.length
+              ? cards.map((c) => <TvCard key={c.key} c={c} big className="mb-[0.8em] [break-inside:avoid]" />)
+              : <p className="text-[1.3em] text-slate-400 italic px-[0.4em]">Không có lịch</p>}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

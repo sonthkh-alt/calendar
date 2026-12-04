@@ -51,7 +51,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
   da_duyet/da_dieu_chinh), `tvCardsForDay`/`tvDay` (Sáng|Chiều)/`tvWeek` (displayWeekDays) — sắp + gộp như Lịch tuần,
   `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. CHIA TRANG SLIDE: `packColumn` / `packDayPages` (2 cột
   Sáng|Chiều) / `rowHeights` / `packWeekPages` (khối ngày không cắt đôi nếu vừa 1 trang, dài hơn thì cắt theo hàng + "(tiếp)",
-  bỏ trang chỉ toàn ngày trống), `slideDurationMs` (?trang giây + ?giaythe giây/thẻ, trần 90s) — CHỈ khi ?kieu=trang; mặc định là CUỘN CHẬM. Test: npm run test:tv
+  bỏ trang chỉ toàn ngày trống), `slideDurationMs` (?trang giây + ?giaythe giây/thẻ, trần 90s) — CHỈ khi ?kieu=trang; mặc định là CUỘN CHẬM. LỊCH NGÀY VỪA 1 KHUNG: `dayLayoutCandidates` (chia cột Sáng|Chiều) / `fitScale` (dò cỡ chữ lớn nhất còn vừa) / `pickDayLayout` (TV_FIT). Test: npm run test:tv
 - `stats.js` — THỐNG KÊ (HÀM THUẦN): kỳ báo cáo `periodRange`/`shiftAnchor`/`comparisonRange`
   (tuần/tháng/quý/6 tháng/9 tháng/năm/tùy chọn ≤5 năm; so kỳ liền trước | cùng kỳ năm trước),
   `classifyActivity` (loại hoạt động theo từ khóa, có THỨ TỰ ưu tiên — `ACTIVITY_CATEGORIES`),
@@ -124,7 +124,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
 - `TvDisplay.jsx` — trang TRÌNH CHIẾU (mặc định CUỘN CHẬM bằng AutoScroller; tùy chọn ?kieu=trang = KIỂU SLIDE: `SlideDeck` dựng LỚP ĐO ẨN bằng chính bố cục trang `DaySlide`/`WeekSlide`
   -> đo chiều cao thẻ/khối ngày/vùng chứa -> chia trang; đo lại khi đổi dữ liệu/cỡ màn hình/phông; trượt trang + chấm chỉ trang): tự đăng nhập KHÁCH, nạp tuần hiển thị, nạp lại theo ?lammoi (và khi
   sang ngày mới; mất mạng giữ dữ liệu cũ). `TvScreen` (hiển thị, nhận dữ liệu — xem thử bằng dữ liệu giả):
-  Lịch NGÀY (Sáng|Chiều, cuộn lặp nếu dài) `ngay` phút -> Lịch TUẦN gọn (dừng đầu, cuộn chậm tới hết, dừng cuối)
+  Lịch NGÀY (Sáng|Chiều; `DayBoard` đo ẩn -> TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ vừa 1 khung hình, đứng yên; chỉ cuộn khi cỡ tối thiểu vẫn không vừa) `ngay` phút -> Lịch TUẦN gọn (dừng đầu, cuộn chậm tới hết, dừng cuối)
   -> về Lịch ngày. `AutoScroller` cuộn bằng transform + requestAnimationFrame (mượt, không giật). Giữ màn hình
   sáng (Wake Lock), ẩn chuột, bấm = toàn màn hình. Chữ theo vw (clamp) để to rõ trên LED.
 - `MonthView.jsx` / `DayView.jsx` — lưới tháng (click ngày → DayView), ngày chia 2 khối Sáng/Chiều
