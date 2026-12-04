@@ -1,5 +1,8 @@
 # Nhật ký dự án
 
+## 2026-12-04 (tối, sau) — Trình chiếu LED: Lịch ngày 3 phút rồi chuyển Lịch tuần (trước 5 phút)
+- TV_DEFAULTS.dayMinutes 5 -> 3; vẫn chỉnh được bằng ?ngay=.
+
 ## 2026-12-04 (tối) — Trình chiếu LED: LỊCH NGÀY tự sắp cột + phóng/thu cỡ chữ cho vừa 1 khung hình
 - Lịch ngày (kiểu cuộn mặc định) không cuộn nữa: lớp đo ẩn thử mọi cách chia cột (Sáng/Chiều, tổng 2–5 cột, buổi
   nhiều lịch được nhiều cột hơn; thẻ xếp dọc theo thứ tự, không cắt đôi) và dò cỡ chữ lớn nhất còn vừa khung
