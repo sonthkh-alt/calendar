@@ -7,13 +7,13 @@ import { toISODate, displayWeekDays, fmtTime, solarToLunar } from './dates';
 //  ?ngay=5     phút hiển thị Lịch ngày trước khi chuyển sang Lịch tuần
 //  ?tocdo=22   tốc độ cuộn (điểm ảnh/giây, quy về màn hình cao 1080) — số nhỏ = chậm hơn
 //  ?lammoi=60  phút giữa 2 lần nạp lại dữ liệu
-//  ?dung=10    giây dừng ở đầu và cuối trang trước/sau khi cuộn
+//  ?dung=5     giây dừng ở đầu và cuối trang trước/sau khi cuộn
 //  ?cho=1      hiện cả lịch CHỜ DUYỆT (mặc định chỉ lịch đã duyệt / đã điều chỉnh)
 //  KIỂU TRÌNH CHIẾU — mặc định CUỘN CHẬM; ?kieu=trang = lật trang slide (tùy chọn)
 //  ?trang=12   giây cơ bản mỗi trang slide
 //  ?giaythe=3  giây cộng thêm cho MỖI thẻ lịch trên trang (trang nhiều lịch đứng lâu hơn để kịp đọc)
 export const TV_DEFAULTS = {
-  dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false,
+  dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 5, includePending: false,
   style: 'scroll', slideSeconds: 12, perCardSeconds: 3,
 };
 export const TV_SLIDE_MAX_SECONDS = 90; // trần thời gian 1 trang (trừ khi ?trang đặt lớn hơn)

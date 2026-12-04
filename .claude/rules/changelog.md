@@ -1,5 +1,8 @@
 # Nhật ký dự án
 
+## 2026-12-04 (chiều, cuối) — Trình chiếu LED: dừng 5 giây ở đầu và cuối trang (trước 10 giây)
+- TV_DEFAULTS.pauseSeconds 10 -> 5; vẫn chỉnh được bằng ?dung=.
+
 ## 2026-12-04 (chiều, sau) — Trình chiếu LED trở lại MẶC ĐỊNH CUỘN CHẬM
 - Theo yêu cầu: không lật trang nữa. /trinh-chieu mặc định cuộn chậm như bản đầu (Lịch ngày -> sau 5 phút Lịch
   tuần cuộn từ đầu tới hết -> về Lịch ngày). Kiểu slide giữ lại làm TÙY CHỌN: ?kieu=trang.
