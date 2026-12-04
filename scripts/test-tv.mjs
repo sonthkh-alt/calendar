@@ -16,9 +16,9 @@ const eq = (name, got, want) => {
 };
 
 console.log('\n[1] Cấu hình qua đường link');
-eq('mặc định (kiểu slide)', T.tvConfigFromSearch(''), { dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false, style: 'slide', slideSeconds: 12, perCardSeconds: 3 });
-eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true, style: 'slide', slideSeconds: 12, perCardSeconds: 3 });
-eq('?kieu=cuon&trang=20&giaythe=0', (({ style, slideSeconds, perCardSeconds }) => ({ style, slideSeconds, perCardSeconds }))(T.tvConfigFromSearch('?kieu=cuon&trang=20&giaythe=0')), { style: 'scroll', slideSeconds: 20, perCardSeconds: 0 });
+eq('mặc định (kiểu cuộn chậm)', T.tvConfigFromSearch(''), { dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
+eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
+eq('?kieu=trang&trang=20&giaythe=0 -> slide', (({ style, slideSeconds, perCardSeconds }) => ({ style, slideSeconds, perCardSeconds }))(T.tvConfigFromSearch('?kieu=trang&trang=20&giaythe=0')), { style: 'slide', slideSeconds: 20, perCardSeconds: 0 });
 eq('giá trị sai -> mặc định', T.tvConfigFromSearch('?ngay=abc&tocdo=0').dayMinutes + T.tvConfigFromSearch('?tocdo=0').speed, 5 + 22);
 
 console.log('\n[2] Thẻ lịch trong ngày');

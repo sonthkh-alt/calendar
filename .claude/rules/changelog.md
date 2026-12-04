@@ -1,5 +1,9 @@
 # Nhật ký dự án
 
+## 2026-12-04 (chiều, sau) — Trình chiếu LED trở lại MẶC ĐỊNH CUỘN CHẬM
+- Theo yêu cầu: không lật trang nữa. /trinh-chieu mặc định cuộn chậm như bản đầu (Lịch ngày -> sau 5 phút Lịch
+  tuần cuộn từ đầu tới hết -> về Lịch ngày). Kiểu slide giữ lại làm TÙY CHỌN: ?kieu=trang.
+
 ## 2026-12-04 (chiều) — Trình chiếu LED chuyển sang KIỂU SLIDE (lật trang)
 - /trinh-chieu mặc định chia nội dung thành các TRANG VỪA KHÍT MÀN HÌNH (đo chiều cao thẻ thật trên lớp ẩn, đúng
   bố cục trang), mỗi trang trượt vào nhẹ, đứng yên để đọc rồi sang trang sau; có chấm chỉ trang + "Trang i/n" +

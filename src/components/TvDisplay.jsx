@@ -13,11 +13,12 @@ const WEEK_COLS = 3; // số cột thẻ lịch mỗi ngày ở Lịch tuần
 
 /**
  * TRÌNH CHIẾU LỊCH CÔNG TÁC TRÊN MÀN HÌNH LED (đường link riêng: /trinh-chieu).
- * KIỂU SLIDE (mặc định): nội dung chia thành các TRANG vừa khít màn hình (đo chiều cao thẻ thật),
+ * KIỂU CUỘN CHẬM (mặc định): Lịch ngày dài hơn màn hình -> cuộn chậm, lặp; sau `ngay` phút -> Lịch tuần: dừng ở
+ *   đầu, cuộn chậm tới hết, dừng ở cuối -> về Lịch ngày. Lặp mãi.
+ * KIỂU SLIDE (?kieu=trang, tùy chọn): nội dung chia thành các TRANG vừa khít màn hình (đo chiều cao thẻ thật),
  * mỗi trang đứng `trang` giây + `giaythe` giây/thẻ rồi trượt sang trang sau.
  * - LỊCH NGÀY (hôm nay) trong `ngay` phút (nhiều trang -> lật vòng) -> LỊCH TUẦN: lật từng trang tới hết
  *   -> quay về LỊCH NGÀY. Lặp mãi.
- * KIỂU CUỘN (?kieu=cuon): như bản đầu — cuộn chậm từ đầu tới cuối.
  * - Cứ `lammoi` phút nạp lại dữ liệu (không làm gián đoạn đang chiếu); mất mạng -> giữ dữ liệu cũ.
  * - Tự vào bằng tài khoản KHÁCH (chỉ xem). Trang chính https://.../ không thay đổi gì.
  */

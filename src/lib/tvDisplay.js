@@ -9,12 +9,12 @@ import { toISODate, displayWeekDays, fmtTime, solarToLunar } from './dates';
 //  ?lammoi=60  phút giữa 2 lần nạp lại dữ liệu
 //  ?dung=10    giây dừng ở đầu và cuối trang trước/sau khi cuộn
 //  ?cho=1      hiện cả lịch CHỜ DUYỆT (mặc định chỉ lịch đã duyệt / đã điều chỉnh)
-//  KIỂU TRÌNH CHIẾU — mặc định SLIDE (lật trang vừa khít màn hình); ?kieu=cuon = cuộn chậm như cũ
+//  KIỂU TRÌNH CHIẾU — mặc định CUỘN CHẬM; ?kieu=trang = lật trang slide (tùy chọn)
 //  ?trang=12   giây cơ bản mỗi trang slide
 //  ?giaythe=3  giây cộng thêm cho MỖI thẻ lịch trên trang (trang nhiều lịch đứng lâu hơn để kịp đọc)
 export const TV_DEFAULTS = {
   dayMinutes: 5, speed: 22, refreshMinutes: 60, pauseSeconds: 10, includePending: false,
-  style: 'slide', slideSeconds: 12, perCardSeconds: 3,
+  style: 'scroll', slideSeconds: 12, perCardSeconds: 3,
 };
 export const TV_SLIDE_MAX_SECONDS = 90; // trần thời gian 1 trang (trừ khi ?trang đặt lớn hơn)
 
@@ -32,7 +32,7 @@ export function tvConfigFromSearch(search) {
     refreshMinutes: num('lammoi', TV_DEFAULTS.refreshMinutes, 1, 24 * 60),
     pauseSeconds: num('dung', TV_DEFAULTS.pauseSeconds, 0, 120),
     includePending: ['1', 'true', 'co'].includes((p.get('cho') || '').toLowerCase()),
-    style: ['cuon', 'scroll'].includes((p.get('kieu') || '').toLowerCase()) ? 'scroll' : 'slide',
+    style: ['trang', 'slide'].includes((p.get('kieu') || '').toLowerCase()) ? 'slide' : 'scroll',
     slideSeconds: num('trang', TV_DEFAULTS.slideSeconds, 3, 600),
     perCardSeconds: num('giaythe', TV_DEFAULTS.perCardSeconds, 0, 60),
   };
