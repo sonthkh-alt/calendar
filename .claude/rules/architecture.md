@@ -1,6 +1,8 @@
 # Kiến trúc & nơi sửa
 
 Một trang (SPA), tabs bằng state trong `src/App.jsx` (không react-router).
+Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx` xét pathname -> nạp động
+`components/TvDisplay.jsx` thay App; `vercel.json` rewrites `/trinh-chieu` -> `/index.html`. Trang `/` không đổi.
 
 ## src/lib/
 - `supabase.js` — createClient từ env (null nếu chưa cấu hình)
@@ -44,6 +46,10 @@ Một trang (SPA), tabs bằng state trong `src/App.jsx` (không react-router).
 - `scheduleImportFile.js` — đọc tệp trong trình duyệt (NẠP ĐỘNG xlsx cho .xlsx/.xls/.csv, jszip cho .docx;
   .doc/.pdf báo lỗi rõ) + `downloadImportTemplate` (file mẫu: sheet Lich — cột ngày/giờ dạng chữ để Excel không
   đảo dd/mm —, Huong dan, Danh sach lanh dao theo quyền người tải)
+- `tvDisplay.js` — TRÌNH CHIẾU LED (HÀM THUẦN): `tvConfigFromSearch` (?ngay= phút Lịch ngày, ?tocdo= px/giây
+  quy về màn 1080, ?lammoi= phút nạp lại, ?dung= giây dừng đầu/cuối, ?cho=1 hiện cả chờ duyệt — mặc định CHỈ
+  da_duyet/da_dieu_chinh), `tvCardsForDay`/`tvDay` (Sáng|Chiều)/`tvWeek` (displayWeekDays) — sắp + gộp như Lịch tuần,
+  `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. Test: npm run test:tv
 - `stats.js` — THỐNG KÊ (HÀM THUẦN): kỳ báo cáo `periodRange`/`shiftAnchor`/`comparisonRange`
   (tuần/tháng/quý/6 tháng/9 tháng/năm/tùy chọn ≤5 năm; so kỳ liền trước | cùng kỳ năm trước),
   `classifyActivity` (loại hoạt động theo từ khóa, có THỨ TỰ ưu tiên — `ACTIVITY_CATEGORIES`),
@@ -113,6 +119,11 @@ Một trang (SPA), tabs bằng state trong `src/App.jsx` (không react-router).
 - `ImportSchedule.jsx` — hộp **Nhập lịch từ file** (nút "Nhập từ file" cạnh "Thêm lịch" ở Lịch tuần, ai
   có canCreateAny): tải mẫu / chọn tệp -> nạp lịch đã có theo khoảng ngày của file (so trùng) -> bảng xem trước
   (lỗi, cảnh báo, chọn lại lãnh đạo từng dòng, lãnh đạo mặc định) -> tạo lần lượt từng sự kiện (createEntries)
+- `TvDisplay.jsx` — trang TRÌNH CHIẾU: tự đăng nhập KHÁCH, nạp tuần hiển thị, nạp lại theo ?lammoi (và khi
+  sang ngày mới; mất mạng giữ dữ liệu cũ). `TvScreen` (hiển thị, nhận dữ liệu — xem thử bằng dữ liệu giả):
+  Lịch NGÀY (Sáng|Chiều, cuộn lặp nếu dài) `ngay` phút -> Lịch TUẦN gọn (dừng đầu, cuộn chậm tới hết, dừng cuối)
+  -> về Lịch ngày. `AutoScroller` cuộn bằng transform + requestAnimationFrame (mượt, không giật). Giữ màn hình
+  sáng (Wake Lock), ẩn chuột, bấm = toàn màn hình. Chữ theo vw (clamp) để to rõ trên LED.
 - `MonthView.jsx` / `DayView.jsx` — lưới tháng (click ngày → DayView), ngày chia 2 khối Sáng/Chiều
 - `ScheduleForm.jsx` — modal thêm/sửa; multi-leader (1 dòng/người, chung group_id); cảnh báo mềm trùng lịch
 - `ApprovalQueue.jsx` — hàng chờ PCT: Duyệt / Điều chỉnh (form inline + ghi chú bắt buộc) / Từ chối; "Duyệt cả tuần"

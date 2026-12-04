@@ -2,5 +2,9 @@
   "functions": {
     "api/ocr-odo.js": { "maxDuration": 30 },
     "api/ocr-invoice.js": { "maxDuration": 60 }
-  }
+  },
+  "rewrites": [
+    { "source": "/trinh-chieu", "destination": "/index.html" },
+    { "source": "/trinh-chieu/", "destination": "/index.html" }
+  ]
 }

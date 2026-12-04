@@ -18,7 +18,8 @@
     "test:ocr": "node scripts/test-ocr-api.mjs",
     "test:fuel": "node scripts/test-fuel.mjs",
     "test:device-ocr": "node scripts/test-device-ocr.mjs",
-    "test:import": "node scripts/test-import.mjs"
+    "test:import": "node scripts/test-import.mjs",
+    "test:tv": "node scripts/test-tv.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.130.0",

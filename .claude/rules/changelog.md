@@ -1,5 +1,19 @@
 # Nhật ký dự án
 
+## 2026-12-04 — Đường link TRÌNH CHIẾU cho màn hình LED tầng 1: /trinh-chieu
+- https://calendar-beta-lac.vercel.app/trinh-chieu (trang chính "/" giữ nguyên để nhập / xem).
+- Mặc định LỊCH NGÀY (hôm nay, 2 khối Sáng | Chiều, chữ lớn); sau 5 phút -> LỊCH TUẦN (gọn): dừng 10 giây ở
+  đầu, cuộn CHẬM (~22 px/giây trên màn 1080, tự tỉ lệ theo chiều cao màn) tới hết, dừng 10 giây, rồi về Lịch
+  ngày; lặp mãi. Lịch ngày dài hơn màn hình cũng tự cuộn chậm, lặp lại. Nạp lại dữ liệu mỗi 60 phút (và
+  ngay khi sang ngày mới) mà không làm gián đoạn; mất mạng thì giữ dữ liệu đang chiếu + báo nhỏ ở chân trang.
+- Đầu trang: quốc huy, tên cơ quan, đồng hồ, thứ/ngày, âm lịch (Can Chi). Chỉ chiếu lịch ĐÃ DUYỆT / ĐÃ ĐIỀU
+  CHỈNH (màn hình công cộng); `?cho=1` để hiện cả chờ duyệt. Không hiện thông tin xe.
+- Chỉnh không cần sửa mã: `?ngay=5&tocdo=22&lammoi=60&dung=10`.
+- Tự vào bằng tài khoản KHÁCH; giữ màn hình sáng (Wake Lock), ẩn con trỏ chuột, bấm vào màn hình = toàn màn
+  hình (hoặc chạy Chrome `--kiosk`).
+- Kiểm chứng: `npm run test:tv` 15/15 (bắt được lỗi ?dung trống bị hiểu thành 0 giây — đã sửa); ảnh 1920×1080
+  cả 2 chế độ; đo THẬT trong Chrome qua DevTools: cuộn đều ~20 px/giây, tới cuối dừng rồi về Lịch ngày, lặp.
+
 ## 2026-11-30 — NHẬP LỊCH TỪ FILE cho cán bộ các Ban / Văn phòng
 - Nút **"Nhập từ file"** (Lịch tuần, cạnh "Thêm lịch"; ai có quyền nhập lịch đều thấy) -> hộp nhập 3 bước:
   chọn tệp (hoặc **Tải file mẫu Excel**) -> **bảng xem trước** từng dòng -> "Nhập N lịch".

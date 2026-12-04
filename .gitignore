@@ -35,3 +35,4 @@ scripts/.device-ocr.cjs
 scripts/.tess-cache/
 scripts/.scheduleImport.cjs
 scripts/.scheduleImportFile.cjs
+scripts/.tvDisplay.cjs
