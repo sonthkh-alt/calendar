@@ -1,5 +1,13 @@
 # Nhật ký dự án
 
+## 2026-12-09 — Trình chiếu LED: giao diện XANH hiện đại, dịu mắt cho bảng LED chất lượng thấp
+- Nền xanh navy tối đặc (#0a1628, khung #0f2139) thay nền đỏ + khung trắng ngà: nền sáng diện tích lớn trên LED
+  rẻ gây chói, loang sáng, lộ lệch màu giữa các module. Chữ trắng ngà (#e6edf5), không trắng tinh.
+- Bỏ gradient (LED độ sâu màu thấp hiện thành sọc) và viền mảnh 1px (nhòe/răng cưa theo bước điểm ảnh);
+  thẻ lịch dùng vạch trái dày 0,3em: xanh da trời = lịch thường, vàng dịu = làm việc tại cơ quan.
+- Nhấn màu bão hòa vừa phải: tiêu đề/giờ #7cc8f2, lãnh đạo #9cc8f0, địa điểm #b8c7d9, "HÔM NAY" nền vàng #e9c46a.
+- Đã chụp ảnh 1920×1080 Lịch ngày + Lịch tuần (dữ liệu giả).
+
 ## 2026-12-04 (tối, sau) — Trình chiếu LED: Lịch ngày 3 phút rồi chuyển Lịch tuần (trước 5 phút)
 - TV_DEFAULTS.dayMinutes 5 -> 3; vẫn chỉnh được bằng ?ngay=.
 

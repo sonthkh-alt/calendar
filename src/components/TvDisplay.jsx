@@ -99,13 +99,13 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
 
   return (
     <div
-      className={`fixed inset-0 flex flex-col bg-gradient-to-br from-[#5b0b0b] via-[#7f1010] to-[#4a0808] text-white select-none ${cursorHidden ? 'cursor-none' : ''}`}
+      className={`fixed inset-0 flex flex-col bg-[#0a1628] text-[#e6edf5] select-none ${cursorHidden ? 'cursor-none' : ''}`}
       style={{ fontSize: 'clamp(14px, 1.12vw, 48px)' }}
       onClick={toggleFullscreen}
     >
       <TvHeader now={now} mode={mode} />
 
-      <div className="relative flex-1 min-h-0 mx-[1.2em] mb-[0.6em] rounded-[0.8em] bg-[#fffaf0] text-slate-900 overflow-hidden shadow-2xl">
+      <div className="relative flex-1 min-h-0 mx-[1.2em] mb-[0.6em] rounded-[0.8em] bg-[#0f2139] text-[#e6edf5] overflow-hidden border-[0.12em] border-[#1c3557]">
         {!ready ? (
           <Centered>Đang tải lịch công tác…</Centered>
         ) : config.style === 'slide' ? (
@@ -124,7 +124,7 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
         {mode === 'day' && <TimeBar start={modeStart} ms={dayMs} key={`bar${cycle}`} />}
       </div>
 
-      <div className="flex items-center justify-between px-[1.4em] pb-[0.5em] text-[0.8em] text-amber-100/80">
+      <div className="flex items-center justify-between px-[1.4em] pb-[0.5em] text-[0.8em] text-[#7f95ad]">
         <span>
           {mode === 'day'
             ? `Lịch hôm nay · chuyển sang Lịch tuần sau ${config.dayMinutes} phút`
@@ -133,13 +133,13 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
               : 'Lịch tuần · tự cuộn tới hết rồi trở về Lịch hôm nay'}
         </span>
         <span className="flex items-center gap-[0.4em]">
-          {error && <span className="flex items-center gap-[0.3em] text-amber-300"><WifiOff className="w-[1.1em] h-[1.1em]" /> Mất kết nối — đang hiển thị dữ liệu đã tải</span>}
+          {error && <span className="flex items-center gap-[0.3em] text-[#e9c46a]"><WifiOff className="w-[1.1em] h-[1.1em]" /> Mất kết nối — đang hiển thị dữ liệu đã tải</span>}
           {updatedAt && <span>Cập nhật lúc {pad(updatedAt.getHours())}:{pad(updatedAt.getMinutes())} · tự làm mới mỗi {config.refreshMinutes} phút</span>}
         </span>
       </div>
 
       {hint && (
-        <div className="absolute bottom-[3em] left-1/2 -translate-x-1/2 px-[1.2em] py-[0.6em] rounded-full bg-black/70 text-[0.9em] text-white animate-fadeUp">
+        <div className="absolute bottom-[3em] left-1/2 -translate-x-1/2 px-[1.2em] py-[0.6em] rounded-full bg-[#1c3557] text-[0.9em] text-[#e6edf5] animate-fadeUp">
           Bấm vào màn hình (hoặc phím F11) để chiếu toàn màn hình
         </div>
       )}
@@ -148,25 +148,25 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const Centered = ({ children }) => <div className="h-full flex items-center justify-center text-[1.6em] text-slate-500">{children}</div>;
+const Centered = ({ children }) => <div className="h-full flex items-center justify-center text-[1.6em] text-[#7f95ad]">{children}</div>;
 
 function TvHeader({ now, mode }) {
   return (
     <div className="flex items-center gap-[1em] px-[1.4em] py-[0.7em]">
       <img src="/quoc-huy.svg" alt="" className="w-[4.2em] h-[4.2em] drop-shadow-lg shrink-0" />
       <div className="min-w-0">
-        <p className="text-[0.95em] font-semibold uppercase tracking-wide text-amber-100/90 truncate">{UNIT_NAME}</p>
-        <p className="text-[2.3em] leading-tight font-extrabold uppercase text-amber-300 tracking-wide">Lịch công tác</p>
+        <p className="text-[0.95em] font-semibold uppercase tracking-wide text-[#a9bdd3] truncate">{UNIT_NAME}</p>
+        <p className="text-[2.3em] leading-tight font-extrabold uppercase text-[#7cc8f2] tracking-wide">Lịch công tác</p>
       </div>
       <div className="mx-auto flex gap-[0.5em]">
         {[['day', 'Lịch hôm nay'], ['week', 'Lịch tuần']].map(([k, label]) => (
-          <span key={k} className={`px-[1em] py-[0.35em] rounded-full text-[1.05em] font-bold uppercase transition ${mode === k ? 'bg-amber-400 text-red-900 shadow-lg' : 'bg-white/10 text-white/60'}`}>{label}</span>
+          <span key={k} className={`px-[1em] py-[0.35em] rounded-full text-[1.05em] font-bold uppercase transition ${mode === k ? 'bg-[#2a86c9] text-[#f2f6fa]' : 'bg-[#13294a] text-[#7f95ad]'}`}>{label}</span>
         ))}
       </div>
       <div className="text-right shrink-0">
-        <p className="text-[2.6em] leading-none font-extrabold tabular-nums text-white">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-white/60">:{pad(now.getSeconds())}</span></p>
-        <p className="text-[1.05em] font-semibold text-amber-200 mt-[0.2em]">{dayName(now)}, {fmtDMY(now)}</p>
-        <p className="text-[0.85em] text-amber-100/70">Âm lịch: {lunarLabel(now)}</p>
+        <p className="text-[2.6em] leading-none font-extrabold tabular-nums text-[#eef3f8]">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-[#6f87a3]">:{pad(now.getSeconds())}</span></p>
+        <p className="text-[1.05em] font-semibold text-[#9cc8f0] mt-[0.2em]">{dayName(now)}, {fmtDMY(now)}</p>
+        <p className="text-[0.85em] text-[#7f95ad]">Âm lịch: {lunarLabel(now)}</p>
       </div>
     </div>
   );
@@ -208,12 +208,12 @@ function DayBoard({ day, date, config }) {
 
   return (
     <div className="absolute inset-0 flex flex-col p-[1.2em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.2em] border-red-700">
-        <CalendarDays className="w-[1.9em] h-[1.9em] text-red-700" />
-        <h2 className="text-[1.9em] font-extrabold text-red-800 uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.15em] border-[#24507f]">
+        <CalendarDays className="w-[1.9em] h-[1.9em] text-[#7cc8f2]" />
+        <h2 className="text-[1.9em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
       </div>
       {empty ? (
-        <p className="py-[3em] text-center text-[1.8em] text-slate-500">Hôm nay không có lịch công tác.</p>
+        <p className="py-[3em] text-center text-[1.8em] text-[#7f95ad]">Hôm nay không có lịch công tác.</p>
       ) : (
         <div ref={boxRef} className="relative flex-1 min-h-0 overflow-hidden">
           <div aria-hidden className="absolute inset-x-0 top-0 invisible pointer-events-none">
@@ -240,11 +240,11 @@ function SessionGrid({ day, cols, scale, gridRef }) {
     <div ref={gridRef} className="grid gap-x-[1.2em]" style={{ fontSize: `${scale}em`, gridTemplateColumns: gridCols(cols) }}>
       {[['SÁNG', day.morning, cols[0]], ['CHIỀU', day.afternoon, cols[1]]].map(([label, cards, n]) => (
         <section key={label} className="min-w-0">
-          <h3 className="mb-[0.6em] px-[0.8em] py-[0.3em] inline-block rounded-[0.4em] bg-red-700 text-white text-[1.4em] font-extrabold tracking-wider">{label}</h3>
+          <h3 className="mb-[0.6em] px-[0.8em] py-[0.3em] inline-block rounded-[0.4em] bg-[#1f5f99] text-[#f2f6fa] text-[1.4em] font-extrabold tracking-wider">{label}</h3>
           <div data-list={label} style={{ columnCount: n, columnGap: '0.8em' }}>
             {cards.length
               ? cards.map((c) => <TvCard key={c.key} c={c} big className="mb-[0.8em] [break-inside:avoid]" />)
-              : <p className="text-[1.3em] text-slate-400 italic px-[0.4em]">Không có lịch</p>}
+              : <p className="text-[1.3em] text-[#6f87a3] italic px-[0.4em]">Không có lịch</p>}
           </div>
         </section>
       ))}
@@ -259,19 +259,19 @@ function WeekBoard({ week, todayISO }) {
       {week.map(({ date, iso, cards }) => {
         const isToday = iso === todayISO;
         return (
-          <section key={iso} className={`rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-amber-400' : 'border-red-200'}`}>
-            <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.45em] ${isToday ? 'bg-gradient-to-r from-amber-300 to-amber-200 text-red-900' : 'bg-gradient-to-r from-red-800 to-red-600 text-white'}`}>
+          <section key={iso} className={`rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-[#4fb3e8]' : 'border-[#1c3557]'}`}>
+            <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.45em] ${isToday ? 'bg-[#1f6fae] text-[#f2f6fa]' : 'bg-[#173a63] text-[#e6edf5]'}`}>
               <CalendarDays className="w-[1.5em] h-[1.5em]" />
               <span className="text-[1.5em] font-extrabold">{dayName(date)}</span>
               <span className="text-[1.3em] font-bold opacity-90">{fmtDM(date)}</span>
-              {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-red-700 text-white text-[0.9em] font-bold">HÔM NAY</span>}
+              {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-[#e9c46a] text-[#0a1628] text-[0.9em] font-extrabold">HÔM NAY</span>}
             </div>
             {cards.length ? (
-              <div className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-white">
+              <div className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-[#0c1c31]">
                 {cards.map((c) => <TvCard key={c.key} c={c} />)}
               </div>
             ) : (
-              <p className="px-[1em] py-[0.5em] bg-white text-[1.05em] text-slate-400 italic">Không có lịch công tác</p>
+              <p className="px-[1em] py-[0.5em] bg-[#0c1c31] text-[1.05em] text-[#6f87a3] italic">Không có lịch công tác</p>
             )}
           </section>
         );
@@ -344,11 +344,11 @@ function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDo
       <div key={`${kind}-${cur}`} className="absolute inset-0 animate-tvSlideIn">{render(false)}</div>
       <div ref={measureRef} aria-hidden className="absolute inset-0 invisible pointer-events-none overflow-hidden">{render(true)}</div>
       {!still && (
-        <div className="absolute right-[1.2em] bottom-[0.7em] flex items-center gap-[0.6em] text-[0.95em] font-semibold text-red-800">
+        <div className="absolute right-[1.2em] bottom-[0.7em] flex items-center gap-[0.6em] text-[0.95em] font-semibold text-[#7cc8f2]">
           {n > 1 && (
             <span className="flex gap-[0.35em]">
               {Array.from({ length: n }, (_, i) => (
-                <span key={i} className={`h-[0.55em] rounded-full transition-all duration-500 ${i === cur ? 'w-[1.8em] bg-red-700' : 'w-[0.55em] bg-red-200'}`} />
+                <span key={i} className={`h-[0.55em] rounded-full transition-all duration-500 ${i === cur ? 'w-[1.8em] bg-[#4fb3e8]' : 'w-[0.55em] bg-[#24456b]'}`} />
               ))}
             </span>
           )}
@@ -394,24 +394,24 @@ function DaySlide({ day, date, page, total, measure }) {
   const empty = !day.morning.length && !day.afternoon.length && page === 0;
   return (
     <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.2em] border-red-700">
-        <CalendarDays className="w-[1.9em] h-[1.9em] text-red-700" />
-        <h2 className="text-[1.9em] font-extrabold text-red-800 uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
-        {!measure && total > 1 && <span className="ml-auto text-[1.2em] font-bold text-red-700/80">({page + 1}/{total})</span>}
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.15em] border-[#24507f]">
+        <CalendarDays className="w-[1.9em] h-[1.9em] text-[#7cc8f2]" />
+        <h2 className="text-[1.9em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
+        {!measure && total > 1 && <span className="ml-auto text-[1.2em] font-bold text-[#7f95ad]">({page + 1}/{total})</span>}
       </div>
       {empty && !measure ? (
-        <div className="flex-1 flex items-center justify-center text-[2em] text-slate-500">Hôm nay không có lịch công tác.</div>
+        <div className="flex-1 flex items-center justify-center text-[2em] text-[#7f95ad]">Hôm nay không có lịch công tác.</div>
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-2 gap-[1.2em]">
           {[['sang', 'SÁNG', day.morning], ['chieu', 'CHIỀU', day.afternoon]].map(([k, label, cards]) => (
             <section key={k} className="min-h-0 flex flex-col">
               <div className="shrink-0 mb-[0.6em]">
-                <h3 className="inline-block px-[0.8em] py-[0.3em] rounded-[0.4em] bg-red-700 text-white text-[1.4em] font-extrabold tracking-wider">{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
+                <h3 className="inline-block px-[0.8em] py-[0.3em] rounded-[0.4em] bg-[#1f5f99] text-[#f2f6fa] text-[1.4em] font-extrabold tracking-wider">{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
               </div>
               <div data-list={k} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.8em]">
                 {cards.length
                   ? cards.map((c) => <TvCard key={c.key} c={c} big data-card="" className="shrink-0" />)
-                  : page === 0 && <p className="text-[1.3em] text-slate-400 italic px-[0.4em]">Không có lịch</p>}
+                  : page === 0 && <p className="text-[1.3em] text-[#6f87a3] italic px-[0.4em]">Không có lịch</p>}
               </div>
             </section>
           ))}
@@ -426,29 +426,29 @@ function WeekSlide({ sections, week, todayISO, page, total }) {
   const first = week[0]?.date, last = week[week.length - 1]?.date;
   return (
     <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.7em] pb-[0.4em] border-b-[0.2em] border-red-700">
-        <CalendarDays className="w-[1.7em] h-[1.7em] text-red-700" />
-        <h2 className="text-[1.7em] font-extrabold text-red-800 uppercase">Lịch công tác tuần{first ? ` ${fmtDM(first)} – ${fmtDMY(last)}` : ''}</h2>
-        {total > 1 && <span className="ml-auto text-[1.2em] font-bold text-red-700/80">({page + 1}/{total})</span>}
+      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.7em] pb-[0.4em] border-b-[0.15em] border-[#24507f]">
+        <CalendarDays className="w-[1.7em] h-[1.7em] text-[#7cc8f2]" />
+        <h2 className="text-[1.7em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác tuần{first ? ` ${fmtDM(first)} – ${fmtDMY(last)}` : ''}</h2>
+        {total > 1 && <span className="ml-auto text-[1.2em] font-bold text-[#7f95ad]">({page + 1}/{total})</span>}
       </div>
       <div data-area="" className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.9em]">
         {sections.map(({ date, iso, cards, cont }) => {
           const isToday = iso === todayISO;
           return (
-            <section key={iso} data-sec={iso} className={`shrink-0 rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-amber-400' : 'border-red-200'}`}>
-              <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.4em] ${isToday ? 'bg-gradient-to-r from-amber-300 to-amber-200 text-red-900' : 'bg-gradient-to-r from-red-800 to-red-600 text-white'}`}>
+            <section key={iso} data-sec={iso} className={`shrink-0 rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-[#4fb3e8]' : 'border-[#1c3557]'}`}>
+              <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.4em] ${isToday ? 'bg-[#1f6fae] text-[#f2f6fa]' : 'bg-[#173a63] text-[#e6edf5]'}`}>
                 <CalendarDays className="w-[1.4em] h-[1.4em]" />
                 <span className="text-[1.45em] font-extrabold">{dayName(date)}</span>
                 <span className="text-[1.25em] font-bold opacity-90">{fmtDM(date)}</span>
                 {cont && <span className="text-[1.05em] font-semibold opacity-90">(tiếp)</span>}
-                {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-red-700 text-white text-[0.9em] font-bold">HÔM NAY</span>}
+                {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-[#e9c46a] text-[#0a1628] text-[0.9em] font-extrabold">HÔM NAY</span>}
               </div>
               {cards.length ? (
-                <div data-grid="" className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-white">
+                <div data-grid="" className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-[#0c1c31]">
                   {cards.map((c) => <TvCard key={c.key} c={c} data-card="" />)}
                 </div>
               ) : (
-                <p className="px-[1em] py-[0.45em] bg-white text-[1.05em] text-slate-400 italic">Không có lịch công tác</p>
+                <p className="px-[1em] py-[0.45em] bg-[#0c1c31] text-[1.05em] text-[#6f87a3] italic">Không có lịch công tác</p>
               )}
             </section>
           );
@@ -484,22 +484,22 @@ function useFontsReady() {
 
 function TvCard({ c, big, className = '', ...rest }) {
   return (
-    <div {...rest} className={`rounded-[0.6em] border-[0.12em] ${c.atOffice ? 'border-amber-300 bg-amber-50/60' : 'border-emerald-300 bg-emerald-50/50'} ${big ? 'p-[0.8em]' : 'p-[0.6em]'} ${className}`}>
-      <p className={`${big ? 'text-[1.45em]' : 'text-[1.12em]'} leading-snug font-bold text-slate-900`}>
-        <span className="inline-flex items-center gap-[0.25em] mr-[0.45em] px-[0.45em] rounded-[0.35em] bg-white border border-red-300 text-red-700 font-extrabold align-[0.08em]">
+    <div {...rest} className={`rounded-[0.6em] border-l-[0.3em] ${c.atOffice ? 'border-[#d9b25c] bg-[#1d2a3a]' : 'border-[#4fb3e8] bg-[#152c4b]'} ${big ? 'p-[0.8em]' : 'p-[0.6em]'} ${className}`}>
+      <p className={`${big ? 'text-[1.45em]' : 'text-[1.12em]'} leading-snug font-bold text-[#eef3f8]`}>
+        <span className="inline-flex items-center gap-[0.25em] mr-[0.45em] px-[0.45em] rounded-[0.35em] bg-[#0a1628] text-[#7cc8f2] font-extrabold align-[0.08em]">
           <Clock className="w-[0.9em] h-[0.9em]" />{c.time}
         </span>
         {c.content}
-        {c.pending && <span className="ml-[0.4em] text-[0.75em] font-bold text-amber-700">(chờ duyệt)</span>}
+        {c.pending && <span className="ml-[0.4em] text-[0.75em] font-bold text-[#e9c46a]">(chờ duyệt)</span>}
       </p>
-      {c.who && <p className={`${big ? 'text-[1.2em]' : 'text-[0.98em]'} mt-[0.3em] font-semibold text-red-800 flex gap-[0.35em]`}><Users className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.who}</p>}
+      {c.who && <p className={`${big ? 'text-[1.2em]' : 'text-[0.98em]'} mt-[0.3em] font-semibold text-[#9cc8f0] flex gap-[0.35em]`}><Users className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.who}</p>}
       {c.atOffice ? (
-        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] font-bold text-amber-800 flex gap-[0.35em]`}><Building2 className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />Làm việc tại cơ quan</p>
+        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] font-bold text-[#e3c27a] flex gap-[0.35em]`}><Building2 className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />Làm việc tại cơ quan</p>
       ) : c.location ? (
-        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] text-slate-700 flex gap-[0.35em]`}><MapPin className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.location}</p>
+        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] text-[#b8c7d9] flex gap-[0.35em]`}><MapPin className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.location}</p>
       ) : null}
-      {big && c.participants && <p className="mt-[0.3em] text-[1.05em] text-slate-600">Thành phần: {c.participants}</p>}
-      {c.note && <p className="mt-[0.3em] text-[0.95em] italic text-sky-800">Điều chỉnh: {c.note}</p>}
+      {big && c.participants && <p className="mt-[0.3em] text-[1.05em] text-[#93a8bf]">Thành phần: {c.participants}</p>}
+      {c.note && <p className="mt-[0.3em] text-[0.95em] italic text-[#8fd3e8]">Điều chỉnh: {c.note}</p>}
     </div>
   );
 }
@@ -511,7 +511,7 @@ function TimeBar({ start, ms }) {
     const t = setInterval(() => setP(Math.min(1, (Date.now() - start) / ms)), 1000);
     return () => clearInterval(t);
   }, [start, ms]);
-  return <div className="absolute left-0 bottom-0 h-[0.25em] bg-amber-400/80 transition-[width] duration-1000 ease-linear" style={{ width: `${p * 100}%` }} />;
+  return <div className="absolute left-0 bottom-0 h-[0.25em] bg-[#4fb3e8]/70 transition-[width] duration-1000 ease-linear" style={{ width: `${p * 100}%` }} />;
 }
 
 /**
