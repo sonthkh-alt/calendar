@@ -82,9 +82,9 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
   const now = useClock();
   const todayISO = toISODate(now);
   const today = useMemo(() => parseISO(todayISO), [todayISO]); // chỉ đổi khi sang ngày mới
-  const pend = config.includePending;
-  const day = useMemo(() => tvDay(entries, leaders, today, { includePending: pend }), [entries, leaders, today, pend]);
-  const week = useMemo(() => tvWeek(entries, leaders, today, { includePending: pend }), [entries, leaders, today, pend]);
+  const pend = config.includePending, full = config.full; // full (?daydu=1) = không rút gọn nội dung / thành phần
+  const day = useMemo(() => tvDay(entries, leaders, today, { includePending: pend, full }), [entries, leaders, today, pend, full]);
+  const week = useMemo(() => tvWeek(entries, leaders, today, { includePending: pend, full }), [entries, leaders, today, pend, full]);
   const sections = useMemo(() => tvWeekSections(week), [week]); // các ngày (xen kẽ màu) + khối TRỰC nếu có
   const weekNo = useMemo(() => tvWeekNumber(today), [today]);
 
@@ -114,7 +114,7 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
       onClick={toggleFullscreen}
     >
       <DrumWatermark />
-      <TvHeader now={now} mode={mode} title={title} weekNo={weekNo} />
+      <TvHeader now={now} title={title} weekNo={weekNo} />
 
       <div className="relative flex-1 min-h-0 overflow-hidden">
         {!ready ? (
@@ -188,30 +188,27 @@ function DrumWatermark() {
   );
 }
 
-function TvHeader({ now, mode, title, weekNo }) {
+function TvHeader({ now, title, weekNo }) {
   return (
     <>
-      <div className="relative flex items-center gap-[1em] pl-[1.6em] pr-[10.6em] py-[0.6em]">
-        <img src="/quoc-huy.svg" alt="" className="w-[4em] h-[4em] shrink-0" />
+      <div className="relative flex items-center gap-[1em] pl-[1.6em] pr-[10.6em] py-[0.4em]">
+        <img src="/quoc-huy.svg" alt="" className="w-[3.7em] h-[3.7em] shrink-0" />
         <div className="min-w-0">
           <p className="text-[0.9em] font-bold uppercase tracking-wide text-[#102a5c] truncate">{UNIT_NAME}</p>
-          <p className="text-[2.3em] leading-tight font-extrabold text-[#a5142f] truncate">{title}</p>
+          <p className="text-[2.2em] leading-[1.15] font-extrabold text-[#a5142f] truncate">{title}</p>
         </div>
         <div className="ml-auto flex items-center gap-[1.4em] shrink-0">
-          <div className="flex gap-[0.5em] max-xl:hidden">
-            {[['day', 'Lịch hôm nay'], ['week', 'Lịch tuần']].map(([k, label]) => (
-              <span key={k} className={`px-[0.9em] py-[0.3em] rounded-full border-[0.12em] text-[0.95em] font-bold transition ${mode === k ? 'bg-[#102a5c] border-[#102a5c] text-white' : 'border-[#c8a24a] text-[#8a6d2a]'}`}>{label}</span>
-            ))}
-          </div>
-          <div className="text-right">
-            <p className="text-[2.4em] leading-none font-extrabold tabular-nums text-[#102a5c]">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-[#b08a3c]">:{pad(now.getSeconds())}</span></p>
-            <p className="text-[1em] font-semibold text-[#102a5c] mt-[0.2em]">{dayName(now)}, {fmtDMY(now)}</p>
-            <p className="text-[0.82em] text-[#8a7b60]">Âm lịch: {lunarLabel(now)}</p>
+          <div className="flex items-center gap-[0.9em]">
+            <p className="text-[2.7em] leading-none font-extrabold tabular-nums text-[#102a5c]">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-[#b08a3c]">:{pad(now.getSeconds())}</span></p>
+            <div className="pl-[0.9em] border-l-[0.14em] border-[#c8a24a]">
+              <p className="text-[1.05em] leading-snug font-semibold text-[#102a5c]">{dayName(now)}, {fmtDMY(now)}</p>
+              <p className="text-[0.85em] leading-snug text-[#8a7b60]">Âm lịch: {lunarLabel(now)}</p>
+            </div>
           </div>
         </div>
         {/* Ruy băng "Tuần NN" treo ở góc trên phải (như mẫu): viền vàng 2 bên, đuôi chẻ */}
-        <div className="absolute right-[1.6em] top-0 w-[7.8em] h-[5.9em] bg-[#c8a24a] [clip-path:polygon(0_0,100%_0,100%_100%,50%_80%,0_100%)]">
-          <div className="absolute inset-y-0 left-[0.22em] right-[0.22em] bg-[#a5142f] flex items-start justify-center pt-[1.15em] [clip-path:polygon(0_0,100%_0,100%_97%,50%_77%,0_97%)]">
+        <div className="absolute right-[1.6em] top-0 w-[7.8em] h-[4.75em] bg-[#c8a24a] [clip-path:polygon(0_0,100%_0,100%_100%,50%_80%,0_100%)]">
+          <div className="absolute inset-y-0 left-[0.22em] right-[0.22em] bg-[#a5142f] flex items-start justify-center pt-[0.8em] [clip-path:polygon(0_0,100%_0,100%_97%,50%_77%,0_97%)]">
             <span className="text-[1.45em] font-extrabold text-white whitespace-nowrap">Tuần {weekNo}</span>
           </div>
         </div>
@@ -283,8 +280,8 @@ const EmptyDay = () => (
 );
 
 const gridCols = (cols) => `minmax(0, ${cols[0]}fr) minmax(0, ${cols[1]}fr)`;
-const PANEL_PAD = 'px-[1.6em] pt-[0.7em]';
-const PANEL_HEAD = 'mb-[0.4em] text-[2.1em] leading-tight font-extrabold';
+const PANEL_PAD = 'px-[1.4em] pt-[0.5em]';
+const PANEL_HEAD = 'mb-[0.3em] text-[1.9em] leading-tight font-extrabold';
 
 // Hai nửa Sáng (kem) | Chiều (hồng nhạt): mỗi buổi chia `cols` cột trục thời gian (mục xếp dọc theo thứ tự,
 // không cắt đôi). fill = kéo nền 2 nửa cao hết khung.
@@ -296,7 +293,7 @@ function SessionGrid({ day, cols, scale, gridRef, fill }) {
           <h3 className={`${PANEL_HEAD} ${headColor(alt)}`}>{label}</h3>
           <div data-list={label} style={{ columnCount: n, columnGap: '1.2em' }}>
             {cards.length
-              ? cards.map((c) => <TimelineItem key={c.key} c={c} />)
+              ? cards.map((c) => <TimelineItem key={c.key} c={c} hideTime={c.time === label} />)
               : <p className="text-[1.3em] text-[#8a7b60] italic pb-[0.9em]">Không có lịch</p>}
           </div>
         </section>
@@ -305,13 +302,14 @@ function SessionGrid({ day, cols, scale, gridRef, fill }) {
   );
 }
 
-// Một mốc trên TRỤC THỜI GIAN: chấm vàng + nhãn giờ, thẻ lịch bên dưới; đường vàng chạy suốt chiều cao mục
-function TimelineItem({ c, className = '', ...rest }) {
+// Một mốc trên TRỤC THỜI GIAN: chấm vàng + nhãn giờ, thẻ lịch bên dưới; đường vàng chạy suốt chiều cao mục.
+// hideTime: nhãn giờ trùng tên buổi (vd "Sáng" trong nửa Sáng) -> bỏ nhãn, chấm vàng đứng cạnh thẻ.
+function TimelineItem({ c, hideTime, className = '', ...rest }) {
   return (
-    <div {...rest} className={`relative pl-[2em] pb-[0.9em] [break-inside:avoid] ${className}`}>
+    <div {...rest} className={`relative pl-[1.7em] pb-[0.7em] [break-inside:avoid] ${className}`}>
       <span className="absolute left-[0.47em] top-[0.5em] bottom-0 w-[0.16em] bg-[#c8a24a]" />
-      <span className="absolute left-0 top-[0.12em] w-[1.1em] h-[1.1em] rounded-full bg-[#c8a24a]" />
-      <p className="mb-[0.4em] text-[1.3em] leading-[1.05] font-bold text-[#3b352b]">{c.time}</p>
+      <span className={`absolute left-0 ${hideTime ? 'top-[0.75em]' : 'top-[0.12em]'} w-[1.1em] h-[1.1em] rounded-full bg-[#c8a24a]`} />
+      {!hideTime && <p className="mb-[0.3em] text-[1.3em] leading-[1.05] font-bold text-[#3b352b]">{c.time}</p>}
       <TvCard c={c} big />
     </div>
   );
@@ -496,7 +494,7 @@ function DaySlide({ day, page, measure }) {
           <h3 className={`shrink-0 ${PANEL_HEAD} ${headColor(alt)}`}>{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
           <div data-list={k} className="flex-1 min-h-0 overflow-hidden flex flex-col">
             {cards.length
-              ? cards.map((c) => <TimelineItem key={c.key} c={c} data-card="" className="shrink-0" />)
+              ? cards.map((c) => <TimelineItem key={c.key} c={c} hideTime={c.time === label} data-card="" className="shrink-0" />)
               : page === 0 && <p className="text-[1.3em] text-[#8a7b60] italic">Không có lịch</p>}
           </div>
         </section>
@@ -544,7 +542,7 @@ function useFontsReady() {
 function Row({ icon, label, big, children }) {
   const Icon = icon;
   return (
-    <p className={`${big ? 'text-[1.15em]' : 'text-[0.98em]'} mt-[0.32em] flex gap-[0.45em] leading-snug text-[#2d2a26]`}>
+    <p className={`${big ? 'text-[1.15em]' : 'text-[1.12em]'} mt-[0.3em] flex gap-[0.45em] leading-snug text-[#2d2a26]`}>
       <Icon className="w-[1.15em] h-[1.15em] mt-[0.12em] shrink-0 text-[#7d1529]" />
       <span className="min-w-0"><b className="font-bold">{label}</b> {children}</span>
     </p>
@@ -555,14 +553,14 @@ function Row({ icon, label, big, children }) {
 // gọn = Lịch tuần (giờ là nhãn vàng đầu dòng).
 function TvCard({ c, big, className = '', ...rest }) {
   return (
-    <div {...rest} className={`${CARD} rounded-[0.9em] ${big ? 'px-[1em] py-[0.75em]' : 'px-[0.85em] py-[0.6em]'} ${className}`}>
-      <p className={`${big ? 'text-[1.4em]' : 'text-[1.12em]'} leading-snug font-bold text-[#102a5c]`}>
+    <div {...rest} className={`${CARD} rounded-[0.9em] ${big ? 'px-[0.9em] py-[0.6em]' : 'px-[0.85em] py-[0.6em]'} ${className}`}>
+      <p className={`${big ? 'text-[1.4em]' : 'text-[1.3em]'} leading-snug font-bold text-[#102a5c]`}>
         {!big && <span className="inline-block mr-[0.5em] px-[0.5em] rounded-[0.35em] bg-[#b08a3c] text-white">{c.time}</span>}
         {c.content}
         {c.pending && <span className="ml-[0.4em] text-[0.75em] font-bold text-[#a5142f]">(chờ duyệt)</span>}
       </p>
       {c.atOffice ? (
-        <p className={`${big ? 'text-[1.1em]' : 'text-[0.95em]'} mt-[0.4em]`}>
+        <p className={`${big ? 'text-[1.1em]' : 'text-[1.05em]'} mt-[0.35em]`}>
           <span className="inline-flex items-center gap-[0.4em] px-[0.7em] py-[0.1em] border-y-[0.14em] border-[#c8a24a] bg-[#102a5c] font-bold text-white">
             <Building2 className="w-[1em] h-[1em] shrink-0 text-[#e3c676]" />Làm việc tại cơ quan
           </span>
@@ -570,9 +568,15 @@ function TvCard({ c, big, className = '', ...rest }) {
       ) : c.location ? (
         <Row icon={MapPin} label="Địa điểm:" big={big}>{c.location}</Row>
       ) : null}
-      {c.who && <Row icon={c.groupLabel ? Landmark : UserRound} label={c.groupLabel ? 'Đơn vị:' : 'Lãnh đạo:'} big={big}>{c.who}</Row>}
-      {big && c.participants && <Row icon={Users} label="Thành phần:" big>{tvTidyList(c.participants)}</Row>}
-      {c.note && <p className={`${big ? 'text-[1.05em]' : 'text-[0.92em]'} mt-[0.32em] italic text-[#a5142f]`}>Điều chỉnh: {c.note}</p>}
+      {c.brief ? (
+        c.main && <Row icon={Users} label="Thành phần:" big={big}>{c.main}</Row>
+      ) : (
+        <>
+          {c.who && <Row icon={c.groupLabel ? Landmark : UserRound} label={c.groupLabel ? 'Đơn vị:' : 'Lãnh đạo:'} big={big}>{c.who}</Row>}
+          {big && c.participants && <Row icon={Users} label="Thành phần:" big>{tvTidyList(c.participants)}</Row>}
+        </>
+      )}
+      {c.note && <p className={`${big ? 'text-[1.05em]' : 'text-[1em]'} mt-[0.3em] italic text-[#a5142f]`}>Điều chỉnh: {c.note}</p>}
     </div>
   );
 }

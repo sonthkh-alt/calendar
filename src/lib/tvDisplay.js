@@ -9,11 +9,13 @@ import { toISODate, displayWeekDays, fmtTime, fmtDM, dayName, getISOWeek, solarT
 //  ?lammoi=60  phút giữa 2 lần nạp lại dữ liệu
 //  ?dung=5     giây dừng ở đầu và cuối trang trước/sau khi cuộn
 //  ?cho=1      hiện cả lịch CHỜ DUYỆT (mặc định chỉ lịch đã duyệt / đã điều chỉnh)
+//  ?daydu=1    hiện ĐẦY ĐỦ nội dung + thành phần (mặc định: RÚT GỌN để chữ to nhất — nội dung dài được tóm tắt,
+//              Thành phần chỉ ghi đơn vị chung nhất / lãnh đạo cao nhất)
 //  KIỂU TRÌNH CHIẾU — mặc định CUỘN CHẬM; ?kieu=trang = lật trang slide (tùy chọn)
 //  ?trang=12   giây cơ bản mỗi trang slide
 //  ?giaythe=3  giây cộng thêm cho MỖI thẻ lịch trên trang (trang nhiều lịch đứng lâu hơn để kịp đọc)
 export const TV_DEFAULTS = {
-  dayMinutes: 3, speed: 22, refreshMinutes: 60, pauseSeconds: 5, includePending: false,
+  dayMinutes: 3, speed: 22, refreshMinutes: 60, pauseSeconds: 5, includePending: false, full: false,
   style: 'scroll', slideSeconds: 12, perCardSeconds: 3,
 };
 export const TV_SLIDE_MAX_SECONDS = 90; // trần thời gian 1 trang (trừ khi ?trang đặt lớn hơn)
@@ -32,6 +34,7 @@ export function tvConfigFromSearch(search) {
     refreshMinutes: num('lammoi', TV_DEFAULTS.refreshMinutes, 1, 24 * 60),
     pauseSeconds: num('dung', TV_DEFAULTS.pauseSeconds, 0, 120),
     includePending: ['1', 'true', 'co'].includes((p.get('cho') || '').toLowerCase()),
+    full: ['1', 'true', 'co'].includes((p.get('daydu') || '').toLowerCase()),
     style: ['trang', 'slide'].includes((p.get('kieu') || '').toLowerCase()) ? 'slide' : 'scroll',
     slideSeconds: num('trang', TV_DEFAULTS.slideSeconds, 3, 600),
     perCardSeconds: num('giaythe', TV_DEFAULTS.perCardSeconds, 0, 60),
@@ -138,8 +141,53 @@ export const halfOf = (e) => {
 const DUTY_RE = /^\s*trực\s+(lãnh đạo|cơ quan|văn phòng)/i;
 export const isDutyContent = (content) => DUTY_RE.test((content || '').normalize('NFC'));
 
+// ===================== RÚT GỌN cho màn hình (để cỡ chữ to nhất) =====================
+export const TV_SUMMARY_MAX = 90; // số ký tự tối đa của Nội dung trên thẻ
+
+/**
+ * Tóm tắt nội dung dài: giữ các VẾ đầu (ngăn bởi ";") còn vừa giới hạn; vế đầu đã quá dài thì cắt ở ranh giới
+ * từ (ưu tiên dấu phẩy gần cuối). Có cắt -> thêm "…". Ngắn hơn giới hạn -> giữ nguyên.
+ */
+export function tvSummarize(text, max = TV_SUMMARY_MAX) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!max || s.length <= max) return s;
+  const tidy = (x) => x.replace(/[;,.:\s–-]+$/, '') + '…';
+  let out = '';
+  for (const p of s.split(';').map((x) => x.trim()).filter(Boolean)) {
+    if ((out ? out.length + 2 : 0) + p.length > max) break;
+    out += (out ? '; ' : '') + p;
+  }
+  if (out.length >= 20) return tidy(out);
+  const cut = s.slice(0, max + 1);
+  const comma = cut.lastIndexOf(', '), space = cut.lastIndexOf(' ');
+  return tidy(s.slice(0, comma >= max * 0.6 ? comma : space > 0 ? space : max));
+}
+
+/**
+ * Thành phần CHỦ CHỐT của 1 lịch: tên nhóm/đơn vị (chung nhất) nếu lịch nhập theo nhóm; không thì LÃNH ĐẠO CAO NHẤT
+ * (STT nhỏ nhất): 1 người -> "Đ/c Họ tên, chức danh chính" (vế cuối của chức vụ); nhiều người -> "… và N đ/c khác".
+ * Lịch gộp TỪ 3 NHÓM trở lên -> nhóm cao nhất (Thường trực > Đoàn ĐBQH > nhóm đầu) + "và các thành phần khác".
+ * Dòng lãnh đạo là TÊN ĐƠN VỊ (vd "Ban Pháp chế") thì không thêm "Đ/c".
+ */
+const ORG_NAME_RE = /^(ban|văn phòng|đoàn|thường trực|lãnh đạo|phòng|tổ)\s/i;
+export function tvMainWho(groupLabel, leaderList) {
+  if (groupLabel) {
+    const parts = String(groupLabel).split(';').map((x) => x.trim()).filter(Boolean);
+    if (parts.length < 3) return parts.join('; ');
+    const top = parts.find((p) => /thường trực/i.test(p)) || parts.find((p) => /đoàn/i.test(p)) || parts[0];
+    return `${top} và các thành phần khác`;
+  }
+  const ls = (leaderList || []).filter((l) => l?.full_name).sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999));
+  if (!ls.length) return '';
+  const org = ORG_NAME_RE.test(ls[0].full_name.normalize('NFC'));
+  const name = org ? ls[0].full_name : `Đ/c ${ls[0].full_name}`;
+  if (ls.length > 1) return `${name} và ${ls.length - 1} ${org ? 'đơn vị' : 'đ/c'} khác`;
+  const role = org ? '' : String(ls[0].position || '').split(',').pop().trim();
+  return `${name}${role ? ', ' + role : ''}`;
+}
+
 /** Các thẻ lịch của MỘT ngày: lọc, sắp theo ưu tiên lãnh đạo, gộp mục trùng (nhiều lãnh đạo -> 1 thẻ). */
-export function tvCardsForDay(entries, leaders, dateISO, { includePending = false } = {}) {
+export function tvCardsForDay(entries, leaders, dateISO, { includePending = false, full = false } = {}) {
   const byId = Object.fromEntries((leaders || []).map((l) => [l.id, l]));
   const sorter = makeEntrySorter(leaders);
   const list = (entries || []).filter((e) => e.date === dateISO && tvVisible(e, includePending)).sort(sorter);
@@ -172,6 +220,11 @@ export function tvCardsForDay(entries, leaders, dateISO, { includePending = fals
   }
   return out.map((c) => ({
     ...c,
+    // brief = bản RÚT GỌN (mặc định): nội dung tóm tắt + chỉ thành phần chủ chốt (main)
+    brief: !full,
+    contentFull: c.content,
+    content: full ? c.content : tvSummarize(c.content),
+    main: tvMainWho(c.groupLabel, c.leaderIds.map((id) => byId[id])),
     who: c.groupLabel || c.leaderIds.map((id) => byId[id]?.full_name).filter(Boolean).join('; '),
     // "Đ/c Họ tên, chức vụ" — dùng cho khung TRỰC
     whoFull: c.groupLabel || c.leaderIds.map((id) => byId[id]).filter((l) => l?.full_name)
@@ -247,7 +300,7 @@ export const scaledSpeed = (speed, viewportHeight) => speed * Math.max(0.4, (vie
 
 // ===================== LỊCH NGÀY VỪA 1 KHUNG HÌNH (kiểu cuộn mặc định) =====================
 /** Giới hạn cỡ chữ (hệ số so với cỡ chuẩn) và số cột tối đa của Lịch ngày. */
-export const TV_FIT = { minScale: 0.55, maxScale: 1.5, maxCols: 5 };
+export const TV_FIT = { minScale: 0.55, maxScale: 2.25, maxCols: 5 };
 
 /**
  * Các cách chia cột [cột Sáng, cột Chiều] để thử: tổng 2..maxCols cột, mỗi buổi ít nhất 1 cột và không

@@ -1,5 +1,23 @@
 # Nhật ký dự án
 
+## 2026-12-11 (sau) — Trình chiếu LED: RÚT GỌN nội dung để CHỮ TO NHẤT
+- Yêu cầu: chữ trên màn hình to nhất có thể; nội dung dài thì tóm tắt; Thành phần chỉ ghi thành phần chủ chốt / chung
+  nhất / lãnh đạo cao nhất.
+- Mặc định /trinh-chieu nay là bản RÚT GỌN (xem đầy đủ như cũ: `?daydu=1`):
+  - Nội dung dài hơn 90 ký tự được tóm tắt (`tvSummarize`): giữ các vế đầu (ngăn bởi ";") còn vừa; vế đầu quá dài thì
+    cắt ở ranh giới từ; có cắt thì thêm "…". Nội dung ngắn giữ nguyên văn.
+  - Mỗi thẻ chỉ còn MỘT dòng "Thành phần:" (`tvMainWho`): tên nhóm/đơn vị nếu lịch nhập theo nhóm (gộp từ 3 nhóm trở
+    lên -> "Thường trực HĐND tỉnh và các thành phần khác"); không thì lãnh đạo cao nhất (STT nhỏ nhất): 1 người ->
+    "Đ/c Họ tên, chức danh chính", nhiều người -> "Đ/c … và N đ/c khác". Bỏ dòng "Đơn vị:/Lãnh đạo:" riêng và danh sách
+    Thành phần dài (văn bản tự do) khỏi màn hình.
+- Nhường chỗ cho nội dung: đầu trang thấp hơn (đồng hồ nằm ngang với ngày/âm lịch, bỏ 2 nút "Lịch hôm nay | Lịch tuần"
+  — tiêu đề đã nói rõ; sửa luôn tiêu đề Lịch tuần bị cắt "…"); Lịch ngày bỏ nhãn giờ trùng tên buổi ("Sáng" trong nửa
+  Sáng); lề thẻ gọn hơn. Cỡ chữ tối đa của Lịch ngày nới 1,5 -> 2,25 lần (ngày ít lịch chữ rất to). Lịch tuần: tiêu đề
+  thẻ 1,12 -> 1,3em, dòng phụ 0,98 -> 1,12em.
+- Kết quả đo (Chrome thật, dữ liệu giả theo tuần 50, 1920×1080): Lịch ngày 7 lịch — chữ tiêu đề thẻ ~25px -> ~32px,
+  vừa khít, 0 thẻ bị cắt; kiểu lật trang: Lịch ngày 4 trang -> 2 trang, không tràn. test:tv 63/63.
+- Thẻ giữ `contentFull` (nguyên văn) + `main` + cờ `brief`; khung TRỰC vẫn ghi đủ họ tên, chức vụ.
+
 ## 2026-12-11 — Trình chiếu LED: giao diện theo MẪU TRÌNH CHIẾU "LICH_TUAN_50.pptx" (form, màu, cách xem lịch)
 - Theo yêu cầu: bỏ giao diện xanh navy tối (09/12), dựng lại /trinh-chieu giống file mẫu: nền KEM (#f7f1e2) + hoa văn
   trống đồng nét mảnh rất mờ, tiêu đề ĐỎ ĐÔ (#a5142f), chữ/tiêu đề phụ XANH NAVY (#102a5c), điểm nhấn VÀNG ĐỒNG

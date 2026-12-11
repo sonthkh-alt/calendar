@@ -16,8 +16,8 @@ const eq = (name, got, want) => {
 };
 
 console.log('\n[1] Cấu hình qua đường link');
-eq('mặc định (kiểu cuộn chậm)', T.tvConfigFromSearch(''), { dayMinutes: 3, speed: 22, refreshMinutes: 60, pauseSeconds: 5, includePending: false, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
-eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
+eq('mặc định (kiểu cuộn chậm)', T.tvConfigFromSearch(''), { dayMinutes: 3, speed: 22, refreshMinutes: 60, pauseSeconds: 5, includePending: false, full: false, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
+eq('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1', T.tvConfigFromSearch('?ngay=3&tocdo=15&lammoi=30&dung=5&cho=1'), { dayMinutes: 3, speed: 15, refreshMinutes: 30, pauseSeconds: 5, includePending: true, full: false, style: 'scroll', slideSeconds: 12, perCardSeconds: 3 });
 eq('?kieu=trang&trang=20&giaythe=0 -> slide', (({ style, slideSeconds, perCardSeconds }) => ({ style, slideSeconds, perCardSeconds }))(T.tvConfigFromSearch('?kieu=trang&trang=20&giaythe=0')), { style: 'slide', slideSeconds: 20, perCardSeconds: 0 });
 eq('giá trị sai -> mặc định', T.tvConfigFromSearch('?ngay=abc&tocdo=0').dayMinutes + T.tvConfigFromSearch('?tocdo=0').speed, 3 + 22);
 
@@ -73,6 +73,26 @@ eq('khung trực: tiêu đề + khoảng ngày + từng dòng', [secs[7].duty, s
 eq('thành phần nhiều dòng gạch đầu dòng -> 1 đoạn', [T.tvTidyList('- Đ/c A, PCT;\n- Đ/c B\n\n- Các đ/c Trưởng Ban.'), T.tvTidyList('- Đ/c A'), T.tvTidyList('Đ/c A; Đ/c B'), T.tvTidyList(null)], ['Đ/c A, PCT; Đ/c B; Các đ/c Trưởng Ban.', 'Đ/c A', 'Đ/c A; Đ/c B', '']);
 eq('không có lịch trực -> không có khối trực', T.tvWeekSections(T.tvWeek(entries, leaders, new Date(2026, 11, 7))).length, 7);
 
+console.log('\n[3c] Rút gọn để chữ to nhất');
+eq('?daydu=1 -> hiện đầy đủ', [T.tvConfigFromSearch('?daydu=1').full, T.tvConfigFromSearch('').full], [true, false]);
+eq('nội dung ngắn giữ nguyên', T.tvSummarize('Dự Hội nghị Ban Thường vụ Tỉnh ủy'), 'Dự Hội nghị Ban Thường vụ Tỉnh ủy');
+const longA = 'Xử lý văn bản đến; tham mưu các nội dung theo phân công; tổng hợp báo cáo kết quả giám sát 06 tháng cuối năm của 2 Đoàn giám sát của Thường trực HĐND tỉnh';
+eq('nội dung dài: giữ các vế đầu còn vừa', T.tvSummarize(longA), 'Xử lý văn bản đến; tham mưu các nội dung theo phân công…');
+const longB = 'Thẩm tra các tờ trình, dự thảo nghị quyết trình kỳ họp thường lệ cuối năm 2026; Họp Ban thẩm tra các dự thảo nghị quyết trình kỳ họp thường lệ cuối năm';
+eq('nội dung dài: vế đầu vừa giới hạn', T.tvSummarize(longB), 'Thẩm tra các tờ trình, dự thảo nghị quyết trình kỳ họp thường lệ cuối năm 2026…');
+const longC = 'Làm việc với các sở, ngành, các đơn vị liên quan đến thẩm tra các dự thảo nghị quyết trình tại kỳ họp thường lệ cuối năm 2026 của Hội đồng nhân dân tỉnh';
+const sumC = T.tvSummarize(longC);
+eq('nội dung dài không có ";": cắt ở ranh giới từ, không quá giới hạn', [sumC.length <= 91, sumC.endsWith('…'), longC.startsWith(sumC.slice(0, -1)), /\s…$/.test(sumC)], [true, true, true, false]);
+const P = (id, full_name, position, sort_order) => ({ id, full_name, position, sort_order });
+eq('thành phần chủ chốt: tên nhóm (chung nhất)', T.tvMainWho('Thường trực HĐND tỉnh', [P(1, 'Lê Tiến Lam', 'PCT', 1)]), 'Thường trực HĐND tỉnh');
+eq('thành phần chủ chốt: 1 lãnh đạo -> tên + chức danh chính', T.tvMainWho('', [P(1, 'Lương Thị Hoa', 'Tỉnh ủy viên, Phó Trưởng Đoàn ĐBQH tỉnh', 3)]), 'Đ/c Lương Thị Hoa, Phó Trưởng Đoàn ĐBQH tỉnh');
+eq('thành phần chủ chốt: nhiều người -> lãnh đạo cao nhất + số còn lại', T.tvMainWho('', [P(2, 'Lê Thị Hương', 'Phó Trưởng Ban', 8), P(1, 'Nguyễn Quốc Hải', 'Trưởng Ban', 7), undefined, P(3, 'Nguyễn Hữu Long', '', 9)]), 'Đ/c Nguyễn Quốc Hải và 2 đ/c khác');
+eq('thành phần chủ chốt: gộp từ 3 nhóm -> nhóm cao nhất + các thành phần khác', [T.tvMainWho('Lãnh đạo các Ban HĐND tỉnh; Thường trực HĐND tỉnh; Lãnh đạo Văn phòng'), T.tvMainWho('Thường trực HĐND tỉnh; Lãnh đạo Văn phòng')], ['Thường trực HĐND tỉnh và các thành phần khác', 'Thường trực HĐND tỉnh; Lãnh đạo Văn phòng']);
+eq('thành phần chủ chốt: dòng là tên đơn vị -> không thêm Đ/c', [T.tvMainWho('', [P(1, 'Ban Pháp chế', '', 7)]), T.tvMainWho('', [P(1, 'Ban Pháp chế', '', 7), P(2, 'Ban Dân tộc', '', 9)])], ['Ban Pháp chế', 'Ban Pháp chế và 1 đơn vị khác']);
+const briefDay = T.tvDay([{ id: 'x', date: D, session: 'sang', leader_id: 'th', content: longA, at_office: true, status: 'da_duyet' }], leaders, new Date(2026, 11, 7));
+eq('thẻ mặc định: rút gọn + giữ bản đầy đủ', [briefDay.morning[0].brief, briefDay.morning[0].content, briefDay.morning[0].contentFull === longA, briefDay.morning[0].main], [true, 'Xử lý văn bản đến; tham mưu các nội dung theo phân công…', true, 'Đ/c Lương Tiến Thành']);
+eq('thẻ ?daydu=1: nguyên văn', T.tvDay([{ id: 'x', date: D, session: 'sang', leader_id: 'th', content: longA, status: 'da_duyet' }], leaders, new Date(2026, 11, 7), { full: true }).morning.map((c) => [c.brief, c.content === longA]), [[false, true]]);
+
 console.log('\n[4] Chia trang slide');
 const cfg = T.tvConfigFromSearch('');
 eq('thời gian trang: 12s + 3s/thẻ, trần 90s', [T.slideDurationMs(0, cfg), T.slideDurationMs(5, cfg), T.slideDurationMs(40, cfg)], [12000, 27000, 90000]);
@@ -100,7 +120,7 @@ eq('chia cột: buổi trống vẫn 1 cột', T.dayLayoutCandidates(0, 0, 5), [
 eq('chia cột: 3 + 3, tối đa 4 cột', T.dayLayoutCandidates(3, 3, 4), [[1, 1], [1, 2], [2, 1], [1, 3], [2, 2], [3, 1]]);
 // chiều cao giả lập: tỉ lệ bậc 2 theo cỡ chữ (chữ to -> xuống dòng nhiều hơn)
 const H = (base) => (s) => base * s * s;
-eq('dò cỡ: ít nội dung -> cỡ tối đa', T.fitScale(H(100), 800), { scale: 1.5, fits: true, height: 225 });
+eq('dò cỡ: ít nội dung -> cỡ tối đa', T.fitScale(H(100), 800), { scale: 2.25, fits: true, height: 506.25 });
 eq('dò cỡ: quá nhiều -> không vừa ở cỡ tối thiểu', T.fitScale(H(5000), 800).fits, false);
 const f = T.fitScale(H(1000), 800);
 eq('dò cỡ: lớn nhất mà vẫn vừa (≈√0.8)', [f.fits, f.height <= 800, Math.abs(f.scale - Math.sqrt(0.8)) < 0.01], [true, true, true]);

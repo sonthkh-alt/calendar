@@ -47,7 +47,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
   .doc/.pdf báo lỗi rõ) + `downloadImportTemplate` (file mẫu: sheet Lich — cột ngày/giờ dạng chữ để Excel không
   đảo dd/mm —, Huong dan, Danh sach lanh dao theo quyền người tải)
 - `tvDisplay.js` — TRÌNH CHIẾU LED (HÀM THUẦN): `tvConfigFromSearch` (?ngay= phút Lịch ngày, ?tocdo= px/giây
-  quy về màn 1080, ?lammoi= phút nạp lại, ?dung= giây dừng đầu/cuối, ?cho=1 hiện cả chờ duyệt — mặc định CHỈ
+  quy về màn 1080, ?lammoi= phút nạp lại, ?dung= giây dừng đầu/cuối, ?cho=1 hiện cả chờ duyệt, ?daydu=1 hiện ĐẦY ĐỦ nội dung/thành phần (mặc định RÚT GỌN để chữ to nhất: `tvSummarize` tóm tắt nội dung > 90 ký tự, `tvMainWho` = thành phần chủ chốt) — mặc định CHỈ
   da_duyet/da_dieu_chinh), `tvCardsForDay`/`tvDay` (Sáng|Chiều)/`tvWeek` (displayWeekDays) — sắp + gộp như Lịch tuần,
   `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. GIAO DIỆN THEO MẪU pptx: `tvHour` (07h30'), `tvDayTitle` ("Thứ 2 (07/12)"), `tvWeekNumber` (ruy băng "Tuần NN"), `tvWeekSections` (khối ngày xen kẽ màu + tách lịch TRỰC — `isDutyContent` — thành khối cuối), `tvTidyList` (gọn Thành phần nhiều dòng). CHIA TRANG SLIDE: `packColumn` / `packDayPages` (2 cột
   Sáng|Chiều) / `rowHeights` / `packWeekPages` (khối ngày không cắt đôi nếu vừa 1 trang, dài hơn thì cắt theo hàng + "(tiếp)",
