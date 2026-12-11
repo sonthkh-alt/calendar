@@ -1,7 +1,7 @@
 // TRÌNH CHIẾU MÀN HÌNH LED (trang /trinh-chieu) — HÀM THUẦN dựng dữ liệu hiển thị + cấu hình.
 // Dùng cùng quy tắc sắp xếp / gộp như Lịch tuần (makeEntrySorter + gộp theo nội dung|buổi|giờ|địa điểm).
 import { makeEntrySorter } from './constants';
-import { toISODate, displayWeekDays, fmtTime, solarToLunar } from './dates';
+import { toISODate, displayWeekDays, fmtTime, fmtDM, dayName, getISOWeek, solarToLunar } from './dates';
 
 // ---- Cấu hình (đổi qua tham số trên đường link, không cần sửa mã) ----
 //  ?ngay=3     phút hiển thị Lịch ngày trước khi chuyển sang Lịch tuần
@@ -121,8 +121,10 @@ export function packWeekPages(days, avail, sectionGap = 0) {
 export const tvVisible = (e, includePending) =>
   e.status === 'da_duyet' || e.status === 'da_dieu_chinh' || (includePending && e.status === 'cho_duyet');
 
+// Giờ viết kiểu lịch công tác: 07h30' (như mẫu trình chiếu LICH_TUAN.pptx)
+export const tvHour = (t) => { const s = fmtTime(t); return s ? `${s.replace(':', 'h')}'` : ''; };
 const timeLabel = (e) => {
-  if (e.session === 'gio') return `${fmtTime(e.start_time)}${e.end_time ? ' – ' + fmtTime(e.end_time) : ''}`;
+  if (e.session === 'gio') return `${tvHour(e.start_time)}${e.end_time ? ' – ' + tvHour(e.end_time) : ''}`;
   return e.session === 'sang' ? 'Sáng' : e.session === 'chieu' ? 'Chiều' : 'Cả ngày';
 };
 // Buổi để xếp khối Sáng / Chiều ở Lịch ngày
@@ -131,6 +133,10 @@ export const halfOf = (e) => {
   if (e.session === 'gio') return (e.start_time || '08:00') < '12:00' ? 'sang' : 'chieu';
   return 'sang'; // sang + ca_ngay
 };
+
+// Lịch TRỰC (trực lãnh đạo Văn phòng / trực cơ quan cuối tuần) -> Lịch tuần gom vào khung "TRỰC" riêng
+const DUTY_RE = /^\s*trực\s+(lãnh đạo|cơ quan|văn phòng)/i;
+export const isDutyContent = (content) => DUTY_RE.test((content || '').normalize('NFC'));
 
 /** Các thẻ lịch của MỘT ngày: lọc, sắp theo ưu tiên lãnh đạo, gộp mục trùng (nhiều lãnh đạo -> 1 thẻ). */
 export function tvCardsForDay(entries, leaders, dateISO, { includePending = false } = {}) {
@@ -150,6 +156,7 @@ export function tvCardsForDay(entries, leaders, dateISO, { includePending = fals
         content: (e.content || '').trim(),
         location: e.at_office ? '' : (e.location || '').trim(),
         atOffice: !!e.at_office,
+        duty: isDutyContent(e.content),
         groupLabel: e.group_label || '',
         leaderIds: [e.leader_id],
         participants: e.participants ? [e.participants.trim()] : [],
@@ -166,6 +173,9 @@ export function tvCardsForDay(entries, leaders, dateISO, { includePending = fals
   return out.map((c) => ({
     ...c,
     who: c.groupLabel || c.leaderIds.map((id) => byId[id]?.full_name).filter(Boolean).join('; '),
+    // "Đ/c Họ tên, chức vụ" — dùng cho khung TRỰC
+    whoFull: c.groupLabel || c.leaderIds.map((id) => byId[id]).filter((l) => l?.full_name)
+      .map((l) => `Đ/c ${l.full_name}${l.position ? ', ' + l.position : ''}`).join('; '),
     participants: c.participants.join('; '),
   }));
 }
@@ -179,6 +189,42 @@ export function tvDay(entries, leaders, date, opts) {
 /** Lịch tuần (gọn): các ngày của tuần đang hiển thị (T2–CN; cuối tuần thì 9 ngày như Lịch tuần). */
 export function tvWeek(entries, leaders, today, opts) {
   return displayWeekDays(today, today).map((d) => ({ date: d, iso: toISODate(d), cards: tvCardsForDay(entries, leaders, toISODate(d), opts) }));
+}
+
+/**
+ * Các KHỐI của Lịch tuần trên màn hình: mỗi ngày 1 khối (alt = xen kẽ màu nền/tiêu đề như mẫu); các lịch TRỰC
+ * được tách khỏi ngày và gom vào 1 khối cuối { iso: 'truc', duty: { title, range }, cards: [{ key, label, text }] }.
+ */
+export function tvWeekSections(week) {
+  const lines = [];
+  const days = (week || []).map((d, i) => {
+    const rest = [];
+    for (const c of d.cards) {
+      if (c.duty) lines.push({ key: c.key, iso: d.iso, date: d.date, title: c.content, label: `${dayName(d.date)}, ngày ${fmtDM(d.date)}`, text: c.whoFull || c.who || c.content });
+      else rest.push(c);
+    }
+    return { ...d, cards: rest, alt: i % 2 === 1 };
+  });
+  if (!lines.length) return days;
+  const a = lines[0], b = lines[lines.length - 1];
+  const range = a.iso === b.iso ? fmtDM(a.date) : `${fmtDM(a.date)} – ${fmtDM(b.date)}`;
+  return [...days, { iso: 'truc', duty: { title: a.title, range }, cards: lines.map(({ key, label, text }) => ({ key, label, text })) }];
+}
+
+/** Thành phần nhập nhiều dòng gạch đầu dòng ("- Đ/c A\n- Đ/c B") -> 1 đoạn "Đ/c A; Đ/c B" cho gọn thẻ. */
+export function tvTidyList(text) {
+  const parts = String(text || '').split(/\r?\n/).map((p) => p.trim().replace(/^[-–•+*]\s*/, '')).filter(Boolean);
+  if (parts.length <= 1) return parts[0] || '';
+  return parts.map((p, i) => (i < parts.length - 1 ? p.replace(/[;,.]\s*$/, '') : p)).join('; ');
+}
+
+/** Tiêu đề ngày kiểu mẫu trình chiếu: "Thứ 2 (07/12)", "Chủ nhật (13/12)". */
+export const tvDayTitle = (date) => `${date.getDay() === 0 ? 'Chủ nhật' : 'Thứ ' + (date.getDay() + 1)} (${fmtDM(date)})`;
+
+/** Số tuần (ISO) của tuần đang chiếu = tuần của ngày Thứ Hai đầu tiên trong các ngày hiển thị. */
+export function tvWeekNumber(today) {
+  const days = displayWeekDays(today, today);
+  return getISOWeek(days.find((d) => d.getDay() === 1) || days[0]);
 }
 
 // Khoảng ngày cần nạp: phủ tuần hiển thị (gồm cả hôm nay)

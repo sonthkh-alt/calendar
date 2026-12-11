@@ -1,5 +1,27 @@
 # Nhật ký dự án
 
+## 2026-12-11 — Trình chiếu LED: giao diện theo MẪU TRÌNH CHIẾU "LICH_TUAN_50.pptx" (form, màu, cách xem lịch)
+- Theo yêu cầu: bỏ giao diện xanh navy tối (09/12), dựng lại /trinh-chieu giống file mẫu: nền KEM (#f7f1e2) + hoa văn
+  trống đồng nét mảnh rất mờ, tiêu đề ĐỎ ĐÔ (#a5142f), chữ/tiêu đề phụ XANH NAVY (#102a5c), điểm nhấn VÀNG ĐỒNG
+  (#c8a24a), thẻ lịch TRẮNG bo góc viền vàng nhạt + bóng nhẹ, phông Be Vietnam Pro (vốn đã nạp ở index.html).
+- Đầu trang: quốc huy + tên cơ quan + tiêu đề "Lịch công tác Thứ 6 (11/12)" / "Lịch công tác tuần (07/12 – 13/12)",
+  đồng hồ + âm lịch, RUY BĂNG "Tuần 50" treo góc trên phải, vạch vàng dưới đầu trang.
+- LỊCH NGÀY: hai nửa Sáng (nền kem, chữ navy) | Chiều (nền hồng nhạt #f8e3df, chữ đỏ đô) như slide 2 của mẫu; mỗi
+  lịch là 1 mốc trên TRỤC THỜI GIAN (chấm vàng + nhãn giờ, thẻ bên dưới); trong thẻ: nội dung đậm + các dòng có biểu
+  tượng "Địa điểm:", "Đơn vị:/Lãnh đạo:", "Thành phần:". Vẫn tự chia cột + phóng/thu cỡ chữ vừa 1 khung hình.
+- LỊCH TUẦN: mỗi ngày 1 khối xen kẽ kem / hồng, tiêu đề "Thứ 2 (07/12)" (navy / đỏ đô xen kẽ), nhãn "HÔM NAY", trục
+  vàng bên trái, thẻ 2 cột (trước 3 cột) với giờ là nhãn vàng đầu dòng. "Làm việc tại cơ quan" = dải navy viền vàng.
+- Giờ viết kiểu lịch công tác `07h30'` (trước 07:30). Thành phần nhập nhiều dòng gạch đầu dòng được nối thành 1 đoạn.
+- KHUNG "TRỰC LÃNH ĐẠO VĂN PHÒNG (12/12 – 13/12)" như slide 4: lịch có nội dung bắt đầu bằng "Trực lãnh đạo / Trực cơ
+  quan / Trực Văn phòng" được tách khỏi ngày, gom vào khung viền đỏ sẫm cuối Lịch tuần (điện thoại 24/7, mỗi ngày 1
+  dòng "Thứ Bảy, ngày 12/12: Đ/c …, chức vụ"). Không có lịch trực thì không hiện khung.
+- Hàm thuần mới (tvDisplay.js): `tvHour`, `isDutyContent`, `tvWeekSections`, `tvDayTitle`, `tvWeekNumber`, `tvTidyList`;
+  thẻ có thêm `duty`, `whoFull`. Kiểu lật trang (?kieu=trang) dùng chung giao diện mới.
+- Kiểm chứng: test:tv 51/51; Chrome thật dữ liệu giả theo đúng tuần 50: Lịch ngày vừa khít 1920×1080 và 1366×768 (0 mục
+  bị cắt), kiểu lật trang 4 trang ngày + 5 trang tuần không trang nào tràn, đủ 20 thẻ + khung trực; Lịch tuần cuộn được.
+- LƯU Ý: nền sáng diện tích lớn từng bị đánh giá là chói trên bảng LED chất lượng thấp (xem mục 09/12) — nếu chói,
+  giảm độ sáng bảng LED hoặc báo lại để làm thêm tùy chọn nền tối.
+
 ## 2026-12-09 — Trình chiếu LED: giao diện XANH hiện đại, dịu mắt cho bảng LED chất lượng thấp
 - Nền xanh navy tối đặc (#0a1628, khung #0f2139) thay nền đỏ + khung trắng ngà: nền sáng diện tích lớn trên LED
   rẻ gây chói, loang sáng, lộ lệch màu giữa các module. Chữ trắng ngà (#e6edf5), không trắng tinh.

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, Users, Clock, CalendarDays, Building2, WifiOff } from 'lucide-react';
+import { MapPin, Users, UserRound, Landmark, Building2, PhoneCall, WifiOff } from 'lucide-react';
 import { getSession, signInWithPassword, GUEST } from '../lib/auth';
 import { fetchEntries, fetchLeaders } from '../lib/api';
 import { UNIT_NAME } from '../lib/constants';
 import { dayName, fmtDMY, fmtDM, toISODate, parseISO } from '../lib/dates';
 import {
-  tvConfigFromSearch, tvDay, tvWeek, tvFetchRange, lunarLabel, scaledSpeed,
+  tvConfigFromSearch, tvDay, tvWeek, tvWeekSections, tvWeekNumber, tvDayTitle, tvTidyList, tvFetchRange, lunarLabel, scaledSpeed,
   slideDurationMs, packDayPages, packWeekPages, rowHeights,
   dayLayoutCandidates, fitScale, pickDayLayout,
 } from '../lib/tvDisplay';
 
-const WEEK_COLS = 3; // số cột thẻ lịch mỗi ngày ở Lịch tuần
+const WEEK_COLS = 2; // số cột thẻ lịch mỗi ngày ở Lịch tuần
 
 /**
  * TRÌNH CHIẾU LỊCH CÔNG TÁC TRÊN MÀN HÌNH LED (đường link riêng: /trinh-chieu).
@@ -74,6 +74,10 @@ export default function TvDisplay() {
 }
 
 // ===================== Phần hiển thị (dùng lại được với dữ liệu giả để xem thử) =====================
+// GIAO DIỆN THEO MẪU TRÌNH CHIẾU "LICH_TUAN.pptx": nền kem + hoa văn trống đồng mờ, đỏ đô / xanh navy / vàng
+// đồng, thẻ trắng bo góc đổ bóng nhẹ, trục thời gian chấm vàng, hai nửa Sáng (kem) | Chiều (hồng nhạt), ruy băng
+// "Tuần NN", khung "TRỰC LÃNH ĐẠO VĂN PHÒNG". Bảng màu:
+//   kem #f7f1e2 · hồng #f8e3df · navy #102a5c · đỏ đô #a5142f · đỏ sẫm #7d1529 · vàng #c8a24a (nhãn #b08a3c)
 export function TvScreen({ leaders, entries, updatedAt, error, ready = true, config }) {
   const now = useClock();
   const todayISO = toISODate(now);
@@ -81,6 +85,8 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
   const pend = config.includePending;
   const day = useMemo(() => tvDay(entries, leaders, today, { includePending: pend }), [entries, leaders, today, pend]);
   const week = useMemo(() => tvWeek(entries, leaders, today, { includePending: pend }), [entries, leaders, today, pend]);
+  const sections = useMemo(() => tvWeekSections(week), [week]); // các ngày (xen kẽ màu) + khối TRỰC nếu có
+  const weekNo = useMemo(() => tvWeekNumber(today), [today]);
 
   // Chu kỳ: 'day' (ngay phút) -> 'week' (cuộn hết) -> 'day' ...
   const [mode, setMode] = useState('day');
@@ -97,34 +103,39 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
   useWakeLock();
   const { cursorHidden, hint } = useKioskHelpers();
 
+  const title = mode === 'day'
+    ? `Lịch công tác ${tvDayTitle(today)}`
+    : `Lịch công tác tuần${week.length ? ` (${fmtDM(week[0].date)} – ${fmtDM(week[week.length - 1].date)})` : ''}`;
+
   return (
     <div
-      className={`fixed inset-0 flex flex-col bg-[#0a1628] text-[#e6edf5] select-none ${cursorHidden ? 'cursor-none' : ''}`}
+      className={`fixed inset-0 flex flex-col overflow-hidden bg-[#f7f1e2] text-[#2d2a26] select-none ${cursorHidden ? 'cursor-none' : ''}`}
       style={{ fontSize: 'clamp(14px, 1.12vw, 48px)' }}
       onClick={toggleFullscreen}
     >
-      <TvHeader now={now} mode={mode} />
+      <DrumWatermark />
+      <TvHeader now={now} mode={mode} title={title} weekNo={weekNo} />
 
-      <div className="relative flex-1 min-h-0 mx-[1.2em] mb-[0.6em] rounded-[0.8em] bg-[#0f2139] text-[#e6edf5] overflow-hidden border-[0.12em] border-[#1c3557]">
+      <div className="relative flex-1 min-h-0 overflow-hidden">
         {!ready ? (
           <Centered>Đang tải lịch công tác…</Centered>
         ) : config.style === 'slide' ? (
           mode === 'day' ? (
-            <SlideDeck key={`sd${cycle}`} kind="day" day={day} date={today} config={config} loop />
+            <SlideDeck key={`sd${cycle}`} kind="day" day={day} config={config} loop />
           ) : (
-            <SlideDeck key={`sw${cycle}`} kind="week" week={week} todayISO={todayISO} config={config} onDone={backToDay} />
+            <SlideDeck key={`sw${cycle}`} kind="week" sections={sections} todayISO={todayISO} config={config} onDone={backToDay} />
           )
         ) : mode === 'day' ? (
-          <DayBoard key={`d${cycle}`} day={day} date={today} config={config} />
+          <DayBoard key={`d${cycle}`} day={day} config={config} />
         ) : (
           <AutoScroller key={`w${cycle}`} config={config} onDone={backToDay}>
-            <WeekBoard week={week} todayISO={todayISO} />
+            <WeekBoard sections={sections} todayISO={todayISO} />
           </AutoScroller>
         )}
         {mode === 'day' && <TimeBar start={modeStart} ms={dayMs} key={`bar${cycle}`} />}
       </div>
 
-      <div className="flex items-center justify-between px-[1.4em] pb-[0.5em] text-[0.8em] text-[#7f95ad]">
+      <div className="relative flex items-center justify-between px-[1.6em] py-[0.35em] border-t-[0.12em] border-[#e3d2a4] text-[0.78em] text-[#8a7b60]">
         <span>
           {mode === 'day'
             ? `Lịch hôm nay · chuyển sang Lịch tuần sau ${config.dayMinutes} phút`
@@ -133,13 +144,13 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
               : 'Lịch tuần · tự cuộn tới hết rồi trở về Lịch hôm nay'}
         </span>
         <span className="flex items-center gap-[0.4em]">
-          {error && <span className="flex items-center gap-[0.3em] text-[#e9c46a]"><WifiOff className="w-[1.1em] h-[1.1em]" /> Mất kết nối — đang hiển thị dữ liệu đã tải</span>}
+          {error && <span className="flex items-center gap-[0.3em] font-semibold text-[#a5142f]"><WifiOff className="w-[1.1em] h-[1.1em]" /> Mất kết nối — đang hiển thị dữ liệu đã tải</span>}
           {updatedAt && <span>Cập nhật lúc {pad(updatedAt.getHours())}:{pad(updatedAt.getMinutes())} · tự làm mới mỗi {config.refreshMinutes} phút</span>}
         </span>
       </div>
 
       {hint && (
-        <div className="absolute bottom-[3em] left-1/2 -translate-x-1/2 px-[1.2em] py-[0.6em] rounded-full bg-[#1c3557] text-[0.9em] text-[#e6edf5] animate-fadeUp">
+        <div className="absolute bottom-[3em] left-1/2 -translate-x-1/2 px-[1.2em] py-[0.6em] rounded-full bg-[#102a5c] text-[0.9em] text-white animate-fadeUp">
           Bấm vào màn hình (hoặc phím F11) để chiếu toàn màn hình
         </div>
       )}
@@ -148,37 +159,75 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const Centered = ({ children }) => <div className="h-full flex items-center justify-center text-[1.6em] text-[#7f95ad]">{children}</div>;
+const Centered = ({ children }) => <div className="h-full flex items-center justify-center text-[1.6em] text-[#8a7b60]">{children}</div>;
 
-function TvHeader({ now, mode }) {
+// Màu theo khối xen kẽ (như mẫu: nửa trái kem + chữ navy, nửa phải hồng nhạt + chữ đỏ đô)
+const ALT_BG = 'bg-[#f8e3df]';
+const headColor = (alt) => (alt ? 'text-[#a5142f]' : 'text-[#102a5c]');
+const CARD = 'bg-white border-[0.08em] border-[#e3d2a4] shadow-[0_0.18em_0.55em_rgba(122,92,30,0.16)]';
+
+// Hoa văn trống đồng (nét mảnh, rất mờ) làm nền như mẫu
+function DrumWatermark() {
+  const ring = (n, fn) => Array.from({ length: n }, (_, i) => fn((i * 360) / n));
+  const star = Array.from({ length: 28 }, (_, i) => {
+    const r = i % 2 ? 26 : 66, a = (i * Math.PI) / 14;
+    return `${(r * Math.sin(a)).toFixed(1)},${(-r * Math.cos(a)).toFixed(1)}`;
+  }).join(' ');
   return (
-    <div className="flex items-center gap-[1em] px-[1.4em] py-[0.7em]">
-      <img src="/quoc-huy.svg" alt="" className="w-[4.2em] h-[4.2em] drop-shadow-lg shrink-0" />
-      <div className="min-w-0">
-        <p className="text-[0.95em] font-semibold uppercase tracking-wide text-[#a9bdd3] truncate">{UNIT_NAME}</p>
-        <p className="text-[2.3em] leading-tight font-extrabold uppercase text-[#7cc8f2] tracking-wide">Lịch công tác</p>
-      </div>
-      <div className="mx-auto flex gap-[0.5em]">
-        {[['day', 'Lịch hôm nay'], ['week', 'Lịch tuần']].map(([k, label]) => (
-          <span key={k} className={`px-[1em] py-[0.35em] rounded-full text-[1.05em] font-bold uppercase transition ${mode === k ? 'bg-[#2a86c9] text-[#f2f6fa]' : 'bg-[#13294a] text-[#7f95ad]'}`}>{label}</span>
-        ))}
-      </div>
-      <div className="text-right shrink-0">
-        <p className="text-[2.6em] leading-none font-extrabold tabular-nums text-[#eef3f8]">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-[#6f87a3]">:{pad(now.getSeconds())}</span></p>
-        <p className="text-[1.05em] font-semibold text-[#9cc8f0] mt-[0.2em]">{dayName(now)}, {fmtDMY(now)}</p>
-        <p className="text-[0.85em] text-[#7f95ad]">Âm lịch: {lunarLabel(now)}</p>
-      </div>
-    </div>
+    <svg
+      aria-hidden viewBox="-500 -500 1000 1000" fill="none" stroke="#b8923f" strokeWidth="2.5"
+      className="absolute left-1/2 top-1/2 w-[150vh] h-[150vh] -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-[0.13]"
+    >
+      {[70, 118, 126, 190, 198, 268, 276, 350, 358, 430, 438, 492].map((r) => <circle key={r} r={r} />)}
+      <polygon points={star} />
+      {ring(56, (a) => <line key={`t${a}`} x1="0" y1="-134" x2="0" y2="-182" transform={`rotate(${a})`} />)}
+      {ring(18, (a) => <path key={`b${a}`} d="M-26 -222 L0 -250 L26 -222 M0 -250 L0 -212" transform={`rotate(${a})`} />)}
+      {ring(36, (a) => <circle key={`c${a}`} cx="0" cy="-313" r="12" transform={`rotate(${a})`} />)}
+      {ring(48, (a) => <path key={`z${a}`} d="M-26 -366 L0 -422 L26 -366" transform={`rotate(${a})`} />)}
+    </svg>
   );
 }
 
-// ---------- LỊCH NGÀY: 2 khối Sáng | Chiều — TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ cho vừa 1 khung hình ----------
+function TvHeader({ now, mode, title, weekNo }) {
+  return (
+    <>
+      <div className="relative flex items-center gap-[1em] pl-[1.6em] pr-[10.6em] py-[0.6em]">
+        <img src="/quoc-huy.svg" alt="" className="w-[4em] h-[4em] shrink-0" />
+        <div className="min-w-0">
+          <p className="text-[0.9em] font-bold uppercase tracking-wide text-[#102a5c] truncate">{UNIT_NAME}</p>
+          <p className="text-[2.3em] leading-tight font-extrabold text-[#a5142f] truncate">{title}</p>
+        </div>
+        <div className="ml-auto flex items-center gap-[1.4em] shrink-0">
+          <div className="flex gap-[0.5em] max-xl:hidden">
+            {[['day', 'Lịch hôm nay'], ['week', 'Lịch tuần']].map(([k, label]) => (
+              <span key={k} className={`px-[0.9em] py-[0.3em] rounded-full border-[0.12em] text-[0.95em] font-bold transition ${mode === k ? 'bg-[#102a5c] border-[#102a5c] text-white' : 'border-[#c8a24a] text-[#8a6d2a]'}`}>{label}</span>
+            ))}
+          </div>
+          <div className="text-right">
+            <p className="text-[2.4em] leading-none font-extrabold tabular-nums text-[#102a5c]">{pad(now.getHours())}:{pad(now.getMinutes())}<span className="text-[0.5em] text-[#b08a3c]">:{pad(now.getSeconds())}</span></p>
+            <p className="text-[1em] font-semibold text-[#102a5c] mt-[0.2em]">{dayName(now)}, {fmtDMY(now)}</p>
+            <p className="text-[0.82em] text-[#8a7b60]">Âm lịch: {lunarLabel(now)}</p>
+          </div>
+        </div>
+        {/* Ruy băng "Tuần NN" treo ở góc trên phải (như mẫu): viền vàng 2 bên, đuôi chẻ */}
+        <div className="absolute right-[1.6em] top-0 w-[7.8em] h-[5.9em] bg-[#c8a24a] [clip-path:polygon(0_0,100%_0,100%_100%,50%_80%,0_100%)]">
+          <div className="absolute inset-y-0 left-[0.22em] right-[0.22em] bg-[#a5142f] flex items-start justify-center pt-[1.15em] [clip-path:polygon(0_0,100%_0,100%_97%,50%_77%,0_97%)]">
+            <span className="text-[1.45em] font-extrabold text-white whitespace-nowrap">Tuần {weekNo}</span>
+          </div>
+        </div>
+      </div>
+      <div className="relative h-[0.22em] bg-[#c8a24a]" />
+    </>
+  );
+}
+
+// ---------- LỊCH NGÀY: 2 nửa Sáng | Chiều — TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ cho vừa 1 khung hình ----------
 /**
  * Một LỚP ĐO ẨN dựng cùng nội dung; thử mọi cách chia cột (buổi nhiều lịch được nhiều cột hơn) và dò cỡ chữ
  * lớn nhất mà vẫn vừa chiều cao khung -> hiển thị đứng yên, không cuộn. Đo lại khi đổi dữ liệu / cỡ màn hình /
  * phông chữ. Chỉ khi chữ đã nhỏ tới mức tối thiểu vẫn không vừa mới cuộn chậm (dự phòng).
  */
-function DayBoard({ day, date, config }) {
+function DayBoard({ day, config }) {
   const empty = !day.morning.length && !day.afternoon.length;
   const boxRef = useRef(null);
   const measRef = useRef(null);
@@ -207,44 +256,48 @@ function DayBoard({ day, date, config }) {
   }, [day, empty, sizeKey, fonts]);
 
   return (
-    <div className="absolute inset-0 flex flex-col p-[1.2em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.15em] border-[#24507f]">
-        <CalendarDays className="w-[1.9em] h-[1.9em] text-[#7cc8f2]" />
-        <h2 className="text-[1.9em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
-      </div>
-      {empty ? (
-        <p className="py-[3em] text-center text-[1.8em] text-[#7f95ad]">Hôm nay không có lịch công tác.</p>
-      ) : (
-        <div ref={boxRef} className="relative flex-1 min-h-0 overflow-hidden">
+    <div ref={boxRef} className="absolute inset-0 overflow-hidden">
+      {empty ? <EmptyDay /> : (
+        <>
           <div aria-hidden className="absolute inset-x-0 top-0 invisible pointer-events-none">
             <SessionGrid day={day} cols={[1, 1]} scale={1} gridRef={measRef} />
           </div>
           {fit.fits ? (
-            <SessionGrid day={day} cols={fit.cols} scale={fit.scale} />
+            <div className="absolute inset-0"><SessionGrid day={day} cols={fit.cols} scale={fit.scale} fill /></div>
           ) : (
             <AutoScroller loop config={config}>
               <SessionGrid day={day} cols={fit.cols} scale={fit.scale} />
             </AutoScroller>
           )}
-        </div>
+        </>
       )}
     </div>
   );
 }
 
-const gridCols = (cols) => `minmax(0, ${cols[0]}fr) minmax(0, ${cols[1]}fr)`;
+// Ngày không có lịch: 1 thẻ trắng lớn, chữ giữa (như ô "làm việc tại cơ quan" của mẫu)
+const EmptyDay = () => (
+  <div className="absolute inset-0 flex items-center justify-center p-[2em]">
+    <div className={`${CARD} rounded-[1.4em] px-[3em] py-[2.2em] text-[2.1em] font-bold text-[#4a443a] text-center`}>Hôm nay không có lịch công tác.</div>
+  </div>
+);
 
-// Khối Sáng | Chiều: mỗi buổi chia `cols` cột (thẻ xếp dọc từng cột theo thứ tự, không cắt đôi thẻ)
-function SessionGrid({ day, cols, scale, gridRef }) {
+const gridCols = (cols) => `minmax(0, ${cols[0]}fr) minmax(0, ${cols[1]}fr)`;
+const PANEL_PAD = 'px-[1.6em] pt-[0.7em]';
+const PANEL_HEAD = 'mb-[0.4em] text-[2.1em] leading-tight font-extrabold';
+
+// Hai nửa Sáng (kem) | Chiều (hồng nhạt): mỗi buổi chia `cols` cột trục thời gian (mục xếp dọc theo thứ tự,
+// không cắt đôi). fill = kéo nền 2 nửa cao hết khung.
+function SessionGrid({ day, cols, scale, gridRef, fill }) {
   return (
-    <div ref={gridRef} className="grid gap-x-[1.2em]" style={{ fontSize: `${scale}em`, gridTemplateColumns: gridCols(cols) }}>
-      {[['SÁNG', day.morning, cols[0]], ['CHIỀU', day.afternoon, cols[1]]].map(([label, cards, n]) => (
-        <section key={label} className="min-w-0">
-          <h3 className="mb-[0.6em] px-[0.8em] py-[0.3em] inline-block rounded-[0.4em] bg-[#1f5f99] text-[#f2f6fa] text-[1.4em] font-extrabold tracking-wider">{label}</h3>
-          <div data-list={label} style={{ columnCount: n, columnGap: '0.8em' }}>
+    <div ref={gridRef} className={`grid ${fill ? 'min-h-full' : ''}`} style={{ fontSize: `${scale}em`, gridTemplateColumns: gridCols(cols) }}>
+      {[['Sáng', day.morning, cols[0], false], ['Chiều', day.afternoon, cols[1], true]].map(([label, cards, n, alt]) => (
+        <section key={label} className={`min-w-0 ${PANEL_PAD} ${alt ? ALT_BG : ''}`}>
+          <h3 className={`${PANEL_HEAD} ${headColor(alt)}`}>{label}</h3>
+          <div data-list={label} style={{ columnCount: n, columnGap: '1.2em' }}>
             {cards.length
-              ? cards.map((c) => <TvCard key={c.key} c={c} big className="mb-[0.8em] [break-inside:avoid]" />)
-              : <p className="text-[1.3em] text-[#6f87a3] italic px-[0.4em]">Không có lịch</p>}
+              ? cards.map((c) => <TimelineItem key={c.key} c={c} />)
+              : <p className="text-[1.3em] text-[#8a7b60] italic pb-[0.9em]">Không có lịch</p>}
           </div>
         </section>
       ))}
@@ -252,31 +305,68 @@ function SessionGrid({ day, cols, scale, gridRef }) {
   );
 }
 
-// ---------- LỊCH TUẦN (gọn): mỗi ngày 1 băng tiêu đề + thẻ lịch 3 cột ----------
-function WeekBoard({ week, todayISO }) {
+// Một mốc trên TRỤC THỜI GIAN: chấm vàng + nhãn giờ, thẻ lịch bên dưới; đường vàng chạy suốt chiều cao mục
+function TimelineItem({ c, className = '', ...rest }) {
   return (
-    <div className="p-[1.2em] space-y-[1.1em]">
-      {week.map(({ date, iso, cards }) => {
-        const isToday = iso === todayISO;
-        return (
-          <section key={iso} className={`rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-[#4fb3e8]' : 'border-[#1c3557]'}`}>
-            <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.45em] ${isToday ? 'bg-[#1f6fae] text-[#f2f6fa]' : 'bg-[#173a63] text-[#e6edf5]'}`}>
-              <CalendarDays className="w-[1.5em] h-[1.5em]" />
-              <span className="text-[1.5em] font-extrabold">{dayName(date)}</span>
-              <span className="text-[1.3em] font-bold opacity-90">{fmtDM(date)}</span>
-              {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-[#e9c46a] text-[#0a1628] text-[0.9em] font-extrabold">HÔM NAY</span>}
-            </div>
-            {cards.length ? (
-              <div className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-[#0c1c31]">
-                {cards.map((c) => <TvCard key={c.key} c={c} />)}
-              </div>
-            ) : (
-              <p className="px-[1em] py-[0.5em] bg-[#0c1c31] text-[1.05em] text-[#6f87a3] italic">Không có lịch công tác</p>
-            )}
-          </section>
-        );
-      })}
+    <div {...rest} className={`relative pl-[2em] pb-[0.9em] [break-inside:avoid] ${className}`}>
+      <span className="absolute left-[0.47em] top-[0.5em] bottom-0 w-[0.16em] bg-[#c8a24a]" />
+      <span className="absolute left-0 top-[0.12em] w-[1.1em] h-[1.1em] rounded-full bg-[#c8a24a]" />
+      <p className="mb-[0.4em] text-[1.3em] leading-[1.05] font-bold text-[#3b352b]">{c.time}</p>
+      <TvCard c={c} big />
     </div>
+  );
+}
+
+// ---------- LỊCH TUẦN: mỗi ngày 1 khối xen kẽ kem / hồng, tiêu đề "Thứ 2 (07/12)", trục vàng + thẻ 2 cột ----------
+function WeekBoard({ sections, todayISO }) {
+  return (
+    <div>
+      {sections.map((s) => (s.duty ? <DutySection key={s.iso} s={s} /> : <WeekSection key={s.iso} s={s} isToday={s.iso === todayISO} />))}
+    </div>
+  );
+}
+
+function WeekSection({ s, isToday }) {
+  const { date, iso, cards, alt, cont } = s;
+  return (
+    <section data-sec={iso} className={`shrink-0 px-[1.6em] pt-[0.6em] pb-[0.9em] ${alt ? ALT_BG : ''}`}>
+      <div className="flex items-center gap-[0.7em] mb-[0.45em]">
+        <h3 className={`text-[1.9em] leading-tight font-extrabold ${headColor(alt)}`}>{tvDayTitle(date)}</h3>
+        {cont && <span className={`text-[1.15em] font-semibold ${headColor(alt)}`}>(tiếp)</span>}
+        {isToday && <span className="px-[0.8em] py-[0.12em] border-x-[0.22em] border-[#c8a24a] bg-[#a5142f] text-white text-[0.95em] font-extrabold tracking-wide">HÔM NAY</span>}
+      </div>
+      <div className="relative pl-[2em]">
+        <span className="absolute left-[0.47em] top-[0.4em] bottom-0 w-[0.16em] bg-[#c8a24a]" />
+        <span className="absolute left-0 top-0 w-[1.1em] h-[1.1em] rounded-full bg-[#c8a24a]" />
+        {cards.length ? (
+          <div data-grid="" className="grid grid-cols-2 gap-[0.7em]">
+            {cards.map((c) => <TvCard key={c.key} c={c} data-card="" />)}
+          </div>
+        ) : (
+          <p className="text-[1.1em] leading-[1.1] text-[#8a7b60] italic">Không có lịch công tác</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Khung "TRỰC LÃNH ĐẠO VĂN PHÒNG (12/12 – 13/12)" — viền đỏ sẫm, nền vàng kem, biểu tượng điện thoại 24/7
+function DutySection({ s }) {
+  return (
+    <section data-sec={s.iso} className="shrink-0 px-[1.6em] py-[0.9em]">
+      <div className="flex items-center gap-[1.3em] rounded-[1.1em] border-[0.28em] border-[#7d1529] bg-[#f6e8bd] px-[1.5em] py-[0.8em]">
+        <div className="shrink-0 flex items-center gap-[0.3em] text-[#7d1529]">
+          <PhoneCall className="w-[3.4em] h-[3.4em]" strokeWidth={1.8} />
+          <span className="text-[1.9em] font-extrabold">24/7</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[1.9em] leading-tight font-extrabold uppercase text-[#7d1529]">{s.duty.title} ({s.duty.range}){s.cont ? ' (tiếp)' : ''}</p>
+          <div data-grid="" className="grid grid-cols-1">
+            {s.cards.map((l) => <p key={l.key} data-card="" className="text-[1.4em] leading-snug text-[#1f1b16]"><b className="font-bold">{l.label}:</b> {l.text}</p>)}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -287,7 +377,7 @@ function WeekBoard({ week, todayISO }) {
  * màn hình, phông chữ nạp xong.
  * loop: lật vòng mãi (Lịch ngày); không loop: lật tới trang cuối rồi onDone() (Lịch tuần).
  */
-function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDone }) {
+function SlideDeck({ kind, day, sections, todayISO, config, loop = false, onDone }) {
   const measureRef = useRef(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -300,8 +390,8 @@ function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDo
   useLayoutEffect(() => {
     const root = measureRef.current;
     if (!root) return;
-    setPages(kind === 'day' ? measureDayPages(root) : measureWeekPages(root, week));
-  }, [kind, day, week, sizeKey, fontsTick]);
+    setPages(kind === 'day' ? measureDayPages(root) : measureWeekPages(root, sections));
+  }, [kind, day, sections, sizeKey, fontsTick]);
 
   const n = pages?.length || 1;
   const cur = Math.min(idx, n - 1);
@@ -315,12 +405,15 @@ function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDo
       const d = { morning: p.morning.map((i) => day.morning[i]), afternoon: p.afternoon.map((i) => day.afternoon[i]) };
       return { day: d, count: d.morning.length + d.afternoon.length };
     }
-    const byIso = Object.fromEntries(week.map((w) => [w.iso, w]));
+    const byIso = Object.fromEntries(sections.map((w) => [w.iso, w]));
     const secs = pages?.[cur]
-      ? pages[cur].map((s) => ({ ...byIso[s.key], cards: byIso[s.key].cards.slice(s.from * WEEK_COLS, s.to * WEEK_COLS), cont: s.cont }))
-      : week.map((w) => ({ ...w, cont: false }));
-    return { sections: secs, count: secs.reduce((t, s) => t + s.cards.length, 0) };
-  }, [kind, day, week, pages, cur]);
+      ? pages[cur].filter((p) => byIso[p.key]).map((p) => {
+        const w = byIso[p.key], k = secCols(w);
+        return { ...w, cards: w.cards.slice(p.from * k, p.to * k), cont: p.cont };
+      })
+      : sections;
+    return { sections: secs, count: secs.reduce((t, x) => t + x.cards.length, 0) };
+  }, [kind, day, sections, pages, cur]);
 
   const ms = slideDurationMs(view.count, config);
   const still = loop && n <= 1; // Lịch ngày vừa 1 trang -> đứng yên
@@ -336,19 +429,19 @@ function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDo
   }, [measured, still, cur, n, loop, ms]);
 
   const render = (measure) => (kind === 'day'
-    ? <DaySlide day={measure ? day : view.day} date={date} page={cur} total={n} measure={measure} />
-    : <WeekSlide sections={measure ? week.map((w) => ({ ...w, cont: false })) : view.sections} week={week} todayISO={todayISO} page={cur} total={n} />);
+    ? <DaySlide day={measure ? day : view.day} page={cur} measure={measure} />
+    : <WeekSlide sections={measure ? sections : view.sections} todayISO={todayISO} />);
 
   return (
     <div className="absolute inset-0">
       <div key={`${kind}-${cur}`} className="absolute inset-0 animate-tvSlideIn">{render(false)}</div>
       <div ref={measureRef} aria-hidden className="absolute inset-0 invisible pointer-events-none overflow-hidden">{render(true)}</div>
       {!still && (
-        <div className="absolute right-[1.2em] bottom-[0.7em] flex items-center gap-[0.6em] text-[0.95em] font-semibold text-[#7cc8f2]">
+        <div className="absolute right-[1.6em] bottom-[0.6em] flex items-center gap-[0.6em] text-[0.95em] font-bold text-[#102a5c]">
           {n > 1 && (
             <span className="flex gap-[0.35em]">
               {Array.from({ length: n }, (_, i) => (
-                <span key={i} className={`h-[0.55em] rounded-full transition-all duration-500 ${i === cur ? 'w-[1.8em] bg-[#4fb3e8]' : 'w-[0.55em] bg-[#24456b]'}`} />
+                <span key={i} className={`h-[0.55em] rounded-full transition-all duration-500 ${i === cur ? 'w-[1.8em] bg-[#a5142f]' : 'w-[0.55em] bg-[#c8a24a]'}`} />
               ))}
             </span>
           )}
@@ -361,7 +454,10 @@ function SlideDeck({ kind, day, week, date, todayISO, config, loop = false, onDo
   );
 }
 
-// Đo Lịch ngày: chiều cao vùng chứa thẻ của mỗi cột + chiều cao từng thẻ -> trang
+// Số cột lưới của 1 khối Lịch tuần (khối TRỰC: mỗi dòng 1 hàng)
+const secCols = (s) => (s.duty ? 1 : WEEK_COLS);
+
+// Đo Lịch ngày: chiều cao vùng chứa của mỗi nửa + chiều cao từng mục -> trang
 function measureDayPages(root) {
   const col = (k) => root.querySelector(`[data-list="${k}"]`);
   const m = col('sang'), a = col('chieu');
@@ -371,88 +467,50 @@ function measureDayPages(root) {
   return packDayPages({ morning: hs(m), afternoon: hs(a) }, m.clientHeight, gap);
 }
 
-// Đo Lịch tuần: vùng chứa, từng khối ngày (phần cố định + chiều cao các hàng thẻ) -> trang
-function measureWeekPages(root, week) {
+// Đo Lịch tuần: vùng chứa, từng khối (phần cố định + chiều cao các hàng thẻ) -> trang
+function measureWeekPages(root, sections) {
   const area = root.querySelector('[data-area]');
   if (!area) return [[]];
   const sectionGap = parseFloat(getComputedStyle(area).rowGap) || 0;
-  const days = week.map((w) => {
+  const days = sections.map((w) => {
     const sec = area.querySelector(`[data-sec="${w.iso}"]`);
     const full = sec ? sec.getBoundingClientRect().height : 0;
     const grid = sec?.querySelector('[data-grid]');
     if (!grid) return { key: w.iso, overhead: full, rows: [], rowGap: 0 };
-    const rows = rowHeights([...grid.querySelectorAll(':scope > [data-card]')].map((c) => c.getBoundingClientRect().height), WEEK_COLS);
+    const rows = rowHeights([...grid.querySelectorAll(':scope > [data-card]')].map((c) => c.getBoundingClientRect().height), secCols(w));
     const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 0;
-    const rowsTotal = rows.reduce((s, h) => s + h, 0) + Math.max(0, rows.length - 1) * rowGap;
+    const rowsTotal = rows.reduce((t, h) => t + h, 0) + Math.max(0, rows.length - 1) * rowGap;
     return { key: w.iso, overhead: full - rowsTotal, rows, rowGap };
   });
   return packWeekPages(days, area.clientHeight, sectionGap);
 }
 
-// Trang slide LỊCH NGÀY: tiêu đề + 2 cột Sáng | Chiều (vùng thẻ cao cố định -> đo được chỗ trống)
-function DaySlide({ day, date, page, total, measure }) {
+// Trang slide LỊCH NGÀY: 2 nửa Sáng | Chiều (vùng mục cao cố định -> đo được chỗ trống)
+function DaySlide({ day, page, measure }) {
   const empty = !day.morning.length && !day.afternoon.length && page === 0;
+  if (empty && !measure) return <EmptyDay />;
   return (
-    <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.8em] pb-[0.5em] border-b-[0.15em] border-[#24507f]">
-        <CalendarDays className="w-[1.9em] h-[1.9em] text-[#7cc8f2]" />
-        <h2 className="text-[1.9em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác {dayName(date)}, ngày {fmtDMY(date)}</h2>
-        {!measure && total > 1 && <span className="ml-auto text-[1.2em] font-bold text-[#7f95ad]">({page + 1}/{total})</span>}
-      </div>
-      {empty && !measure ? (
-        <div className="flex-1 flex items-center justify-center text-[2em] text-[#7f95ad]">Hôm nay không có lịch công tác.</div>
-      ) : (
-        <div className="flex-1 min-h-0 grid grid-cols-2 gap-[1.2em]">
-          {[['sang', 'SÁNG', day.morning], ['chieu', 'CHIỀU', day.afternoon]].map(([k, label, cards]) => (
-            <section key={k} className="min-h-0 flex flex-col">
-              <div className="shrink-0 mb-[0.6em]">
-                <h3 className="inline-block px-[0.8em] py-[0.3em] rounded-[0.4em] bg-[#1f5f99] text-[#f2f6fa] text-[1.4em] font-extrabold tracking-wider">{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
-              </div>
-              <div data-list={k} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.8em]">
-                {cards.length
-                  ? cards.map((c) => <TvCard key={c.key} c={c} big data-card="" className="shrink-0" />)
-                  : page === 0 && <p className="text-[1.3em] text-[#6f87a3] italic px-[0.4em]">Không có lịch</p>}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
+    <div className="h-full grid grid-cols-2">
+      {[['sang', 'Sáng', day.morning, false], ['chieu', 'Chiều', day.afternoon, true]].map(([k, label, cards, alt]) => (
+        <section key={k} className={`min-h-0 flex flex-col ${PANEL_PAD} pb-[2.2em] ${alt ? ALT_BG : ''}`}>
+          <h3 className={`shrink-0 ${PANEL_HEAD} ${headColor(alt)}`}>{label}{page > 0 && !measure ? ' (tiếp)' : ''}</h3>
+          <div data-list={k} className="flex-1 min-h-0 overflow-hidden flex flex-col">
+            {cards.length
+              ? cards.map((c) => <TimelineItem key={c.key} c={c} data-card="" className="shrink-0" />)
+              : page === 0 && <p className="text-[1.3em] text-[#8a7b60] italic">Không có lịch</p>}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
 
-// Trang slide LỊCH TUẦN: tiêu đề tuần + các khối ngày (băng tiêu đề + lưới 3 cột)
-function WeekSlide({ sections, week, todayISO, page, total }) {
-  const first = week[0]?.date, last = week[week.length - 1]?.date;
+// Trang slide LỊCH TUẦN: các khối ngày (và khối TRỰC) xếp dọc
+function WeekSlide({ sections, todayISO }) {
   return (
-    <div className="h-full flex flex-col p-[1.2em] pb-[2.4em]">
-      <div className="shrink-0 flex items-center gap-[0.6em] mb-[0.7em] pb-[0.4em] border-b-[0.15em] border-[#24507f]">
-        <CalendarDays className="w-[1.7em] h-[1.7em] text-[#7cc8f2]" />
-        <h2 className="text-[1.7em] font-extrabold text-[#7cc8f2] uppercase">Lịch công tác tuần{first ? ` ${fmtDM(first)} – ${fmtDMY(last)}` : ''}</h2>
-        {total > 1 && <span className="ml-auto text-[1.2em] font-bold text-[#7f95ad]">({page + 1}/{total})</span>}
-      </div>
-      <div data-area="" className="flex-1 min-h-0 overflow-hidden flex flex-col gap-[0.9em]">
-        {sections.map(({ date, iso, cards, cont }) => {
-          const isToday = iso === todayISO;
-          return (
-            <section key={iso} data-sec={iso} className={`shrink-0 rounded-[0.7em] overflow-hidden border-[0.15em] ${isToday ? 'border-[#4fb3e8]' : 'border-[#1c3557]'}`}>
-              <div className={`flex items-center gap-[0.6em] px-[0.9em] py-[0.4em] ${isToday ? 'bg-[#1f6fae] text-[#f2f6fa]' : 'bg-[#173a63] text-[#e6edf5]'}`}>
-                <CalendarDays className="w-[1.4em] h-[1.4em]" />
-                <span className="text-[1.45em] font-extrabold">{dayName(date)}</span>
-                <span className="text-[1.25em] font-bold opacity-90">{fmtDM(date)}</span>
-                {cont && <span className="text-[1.05em] font-semibold opacity-90">(tiếp)</span>}
-                {isToday && <span className="ml-auto px-[0.7em] py-[0.1em] rounded-full bg-[#e9c46a] text-[#0a1628] text-[0.9em] font-extrabold">HÔM NAY</span>}
-              </div>
-              {cards.length ? (
-                <div data-grid="" className="grid grid-cols-3 gap-[0.7em] p-[0.7em] bg-[#0c1c31]">
-                  {cards.map((c) => <TvCard key={c.key} c={c} data-card="" />)}
-                </div>
-              ) : (
-                <p className="px-[1em] py-[0.45em] bg-[#0c1c31] text-[1.05em] text-[#6f87a3] italic">Không có lịch công tác</p>
-              )}
-            </section>
-          );
-        })}
+    <div className="h-full flex flex-col pb-[2.2em]">
+      <div data-area="" className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        {sections.map((s) => (s.duty ? <DutySection key={s.iso} s={s} /> : <WeekSection key={s.iso} s={s} isToday={s.iso === todayISO} />))}
       </div>
     </div>
   );
@@ -482,24 +540,39 @@ function useFontsReady() {
   return tick;
 }
 
+// Một dòng thông tin trong thẻ: biểu tượng đỏ sẫm + nhãn đậm + nội dung (như mẫu: "Địa điểm: …", "Thành phần: …")
+function Row({ icon, label, big, children }) {
+  const Icon = icon;
+  return (
+    <p className={`${big ? 'text-[1.15em]' : 'text-[0.98em]'} mt-[0.32em] flex gap-[0.45em] leading-snug text-[#2d2a26]`}>
+      <Icon className="w-[1.15em] h-[1.15em] mt-[0.12em] shrink-0 text-[#7d1529]" />
+      <span className="min-w-0"><b className="font-bold">{label}</b> {children}</span>
+    </p>
+  );
+}
+
+// Thẻ lịch trắng bo góc. big = Lịch ngày (giờ nằm trên trục thời gian, có Thành phần);
+// gọn = Lịch tuần (giờ là nhãn vàng đầu dòng).
 function TvCard({ c, big, className = '', ...rest }) {
   return (
-    <div {...rest} className={`rounded-[0.6em] border-l-[0.3em] ${c.atOffice ? 'border-[#d9b25c] bg-[#1d2a3a]' : 'border-[#4fb3e8] bg-[#152c4b]'} ${big ? 'p-[0.8em]' : 'p-[0.6em]'} ${className}`}>
-      <p className={`${big ? 'text-[1.45em]' : 'text-[1.12em]'} leading-snug font-bold text-[#eef3f8]`}>
-        <span className="inline-flex items-center gap-[0.25em] mr-[0.45em] px-[0.45em] rounded-[0.35em] bg-[#0a1628] text-[#7cc8f2] font-extrabold align-[0.08em]">
-          <Clock className="w-[0.9em] h-[0.9em]" />{c.time}
-        </span>
+    <div {...rest} className={`${CARD} rounded-[0.9em] ${big ? 'px-[1em] py-[0.75em]' : 'px-[0.85em] py-[0.6em]'} ${className}`}>
+      <p className={`${big ? 'text-[1.4em]' : 'text-[1.12em]'} leading-snug font-bold text-[#102a5c]`}>
+        {!big && <span className="inline-block mr-[0.5em] px-[0.5em] rounded-[0.35em] bg-[#b08a3c] text-white">{c.time}</span>}
         {c.content}
-        {c.pending && <span className="ml-[0.4em] text-[0.75em] font-bold text-[#e9c46a]">(chờ duyệt)</span>}
+        {c.pending && <span className="ml-[0.4em] text-[0.75em] font-bold text-[#a5142f]">(chờ duyệt)</span>}
       </p>
-      {c.who && <p className={`${big ? 'text-[1.2em]' : 'text-[0.98em]'} mt-[0.3em] font-semibold text-[#9cc8f0] flex gap-[0.35em]`}><Users className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.who}</p>}
       {c.atOffice ? (
-        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] font-bold text-[#e3c27a] flex gap-[0.35em]`}><Building2 className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />Làm việc tại cơ quan</p>
+        <p className={`${big ? 'text-[1.1em]' : 'text-[0.95em]'} mt-[0.4em]`}>
+          <span className="inline-flex items-center gap-[0.4em] px-[0.7em] py-[0.1em] border-y-[0.14em] border-[#c8a24a] bg-[#102a5c] font-bold text-white">
+            <Building2 className="w-[1em] h-[1em] shrink-0 text-[#e3c676]" />Làm việc tại cơ quan
+          </span>
+        </p>
       ) : c.location ? (
-        <p className={`${big ? 'text-[1.15em]' : 'text-[0.95em]'} mt-[0.3em] text-[#b8c7d9] flex gap-[0.35em]`}><MapPin className="w-[1em] h-[1em] mt-[0.2em] shrink-0" />{c.location}</p>
+        <Row icon={MapPin} label="Địa điểm:" big={big}>{c.location}</Row>
       ) : null}
-      {big && c.participants && <p className="mt-[0.3em] text-[1.05em] text-[#93a8bf]">Thành phần: {c.participants}</p>}
-      {c.note && <p className="mt-[0.3em] text-[0.95em] italic text-[#8fd3e8]">Điều chỉnh: {c.note}</p>}
+      {c.who && <Row icon={c.groupLabel ? Landmark : UserRound} label={c.groupLabel ? 'Đơn vị:' : 'Lãnh đạo:'} big={big}>{c.who}</Row>}
+      {big && c.participants && <Row icon={Users} label="Thành phần:" big>{tvTidyList(c.participants)}</Row>}
+      {c.note && <p className={`${big ? 'text-[1.05em]' : 'text-[0.92em]'} mt-[0.32em] italic text-[#a5142f]`}>Điều chỉnh: {c.note}</p>}
     </div>
   );
 }
@@ -511,7 +584,7 @@ function TimeBar({ start, ms }) {
     const t = setInterval(() => setP(Math.min(1, (Date.now() - start) / ms)), 1000);
     return () => clearInterval(t);
   }, [start, ms]);
-  return <div className="absolute left-0 bottom-0 h-[0.25em] bg-[#4fb3e8]/70 transition-[width] duration-1000 ease-linear" style={{ width: `${p * 100}%` }} />;
+  return <div className="absolute left-0 bottom-0 h-[0.25em] bg-[#c8a24a] transition-[width] duration-1000 ease-linear" style={{ width: `${p * 100}%` }} />;
 }
 
 /**

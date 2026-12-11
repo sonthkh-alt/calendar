@@ -39,7 +39,7 @@ const entries = [
 ];
 const day = T.tvDay(entries, leaders, new Date(2026, 11, 7));
 eq('mặc định chỉ lịch đã duyệt/đã điều chỉnh, bỏ chờ duyệt + từ chối', [...day.morning, ...day.afternoon].map((c) => c.content), ['Dự hội nghị', 'Nghiên cứu tài liệu', 'Khảo sát']);
-eq('Sáng: theo giờ trước 12h + cả ngày, xếp theo STT lãnh đạo', day.morning.map((c) => c.time), ['07:30 – 11:00', 'Cả ngày']);
+eq('Sáng: theo giờ trước 12h + cả ngày, xếp theo STT lãnh đạo', day.morning.map((c) => c.time), ["07h30' – 11h00'", 'Cả ngày']);
 eq('gộp 2 lãnh đạo cùng nội dung/buổi/địa điểm -> 1 thẻ', [day.afternoon.length, day.afternoon[0].who, day.afternoon[0].participants], [1, 'Lương Tiến Thành; Cầm Bá Chái', 'Đ/c Thành; Đ/c Chái']);
 eq('tại cơ quan: không địa điểm', [day.morning[1].atOffice, day.morning[1].location], [true, '']);
 eq('ghi chú điều chỉnh', day.morning[0].note, 'Đổi giờ');
@@ -54,6 +54,25 @@ eq('Can Chi 2026 = Bính Ngọ, 2025 = Ất Tỵ', [T.canChiYear(2026), T.canChi
 eq('âm lịch 04/12/2026', T.lunarLabel(new Date(2026, 11, 4)), '26/10 năm Bính Ngọ');
 eq('tốc độ theo chiều cao màn hình (2160 -> gấp đôi)', T.scaledSpeed(22, 2160), 44);
 
+console.log('\n[3b] Giao diện theo mẫu trình chiếu: tiêu đề ngày, số tuần, khối TRỰC');
+eq('tiêu đề ngày: Thứ 2 (07/12), Chủ nhật (13/12)', [T.tvDayTitle(new Date(2026, 11, 7)), T.tvDayTitle(new Date(2026, 11, 12)), T.tvDayTitle(new Date(2026, 11, 13))], ['Thứ 2 (07/12)', 'Thứ 7 (12/12)', 'Chủ nhật (13/12)']);
+eq('số tuần: thứ Sáu 11/12/2026 -> tuần 50; Chủ nhật 13/12 -> tuần kế (51)', [T.tvWeekNumber(new Date(2026, 11, 11)), T.tvWeekNumber(new Date(2026, 11, 13))], [50, 51]);
+eq('giờ kiểu lịch công tác', [T.tvHour('13:30:00'), T.tvHour(null)], ["13h30'", '']);
+eq('nhận lịch trực', ['Trực lãnh đạo Văn phòng', 'trực cơ quan', 'Trực tiếp công dân', 'Dự họp'].map(T.isDutyContent), [true, true, false, false]);
+const vp = [{ id: 'long', full_name: 'Trần Mạnh Long', position: 'Phó Chánh Văn phòng', sort_order: 20 }, { id: 'manh', full_name: 'Lê Văn Mạnh', position: 'Phó Chánh Văn phòng', sort_order: 21 }];
+const dutyEntries = [
+  { id: 'a', date: '2026-12-11', session: 'sang', leader_id: 'long', content: 'Họp giao ban', location: 'Trụ sở', status: 'da_duyet' },
+  { id: 'b', date: '2026-12-12', session: 'ca_ngay', leader_id: 'long', content: 'Trực lãnh đạo Văn phòng', at_office: true, status: 'da_duyet' },
+  { id: 'c', date: '2026-12-13', session: 'ca_ngay', leader_id: 'manh', content: 'Trực lãnh đạo Văn phòng', at_office: true, status: 'da_duyet' },
+];
+const secs = T.tvWeekSections(T.tvWeek(dutyEntries, vp, new Date(2026, 11, 11)));
+eq('khối tuần: 7 ngày xen kẽ màu + 1 khối trực ở cuối', [secs.length, secs.slice(0, 3).map((s) => s.alt), secs[7].iso], [8, [false, true, false], 'truc']);
+eq('lịch trực tách khỏi ngày', [secs[4].cards.map((c) => c.content), secs[5].cards.length, secs[6].cards.length], [['Họp giao ban'], 0, 0]);
+eq('khung trực: tiêu đề + khoảng ngày + từng dòng', [secs[7].duty, secs[7].cards.map((l) => l.label + ': ' + l.text)],
+  [{ title: 'Trực lãnh đạo Văn phòng', range: '12/12 – 13/12' }, ['Thứ Bảy, ngày 12/12: Đ/c Trần Mạnh Long, Phó Chánh Văn phòng', 'Chủ Nhật, ngày 13/12: Đ/c Lê Văn Mạnh, Phó Chánh Văn phòng']]);
+eq('thành phần nhiều dòng gạch đầu dòng -> 1 đoạn', [T.tvTidyList('- Đ/c A, PCT;\n- Đ/c B\n\n- Các đ/c Trưởng Ban.'), T.tvTidyList('- Đ/c A'), T.tvTidyList('Đ/c A; Đ/c B'), T.tvTidyList(null)], ['Đ/c A, PCT; Đ/c B; Các đ/c Trưởng Ban.', 'Đ/c A', 'Đ/c A; Đ/c B', '']);
+eq('không có lịch trực -> không có khối trực', T.tvWeekSections(T.tvWeek(entries, leaders, new Date(2026, 11, 7))).length, 7);
+
 console.log('\n[4] Chia trang slide');
 const cfg = T.tvConfigFromSearch('');
 eq('thời gian trang: 12s + 3s/thẻ, trần 90s', [T.slideDurationMs(0, cfg), T.slideDurationMs(5, cfg), T.slideDurationMs(40, cfg)], [12000, 27000, 90000]);
@@ -63,6 +82,7 @@ eq('cột: vừa khít (100+10+100+10+100=320)', T.packColumn([100, 100, 100], 3
 eq('cột: thẻ cao hơn trang đứng riêng', T.packColumn([50, 500, 50], 300, 0), [[0], [1], [2]]);
 eq('ngày: số trang = cột dài hơn', T.packDayPages({ morning: [200, 200, 200], afternoon: [100] }, 450, 10), [{ morning: [0, 1], afternoon: [0] }, { morning: [2], afternoon: [] }]);
 eq('ngày trống -> 1 trang rỗng', T.packDayPages({}, 400, 10), [{ morning: [], afternoon: [] }]);
+eq('hàng lưới 2 cột (Lịch tuần)', T.rowHeights([80, 120, 90], 2), [120, 90]);
 eq('hàng lưới 3 cột = thẻ cao nhất', T.rowHeights([80, 120, 90, 60], 3), [120, 60]);
 const W = (key, rows, overhead = 60) => ({ key, overhead, rows, rowGap: 10 });
 eq('tuần: ngày ngắn xếp chung trang', T.packWeekPages([W('a', [100]), W('b', [100]), W('c', [], 40)], 600, 20),

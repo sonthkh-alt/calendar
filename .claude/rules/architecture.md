@@ -49,7 +49,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
 - `tvDisplay.js` — TRÌNH CHIẾU LED (HÀM THUẦN): `tvConfigFromSearch` (?ngay= phút Lịch ngày, ?tocdo= px/giây
   quy về màn 1080, ?lammoi= phút nạp lại, ?dung= giây dừng đầu/cuối, ?cho=1 hiện cả chờ duyệt — mặc định CHỈ
   da_duyet/da_dieu_chinh), `tvCardsForDay`/`tvDay` (Sáng|Chiều)/`tvWeek` (displayWeekDays) — sắp + gộp như Lịch tuần,
-  `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. CHIA TRANG SLIDE: `packColumn` / `packDayPages` (2 cột
+  `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. GIAO DIỆN THEO MẪU pptx: `tvHour` (07h30'), `tvDayTitle` ("Thứ 2 (07/12)"), `tvWeekNumber` (ruy băng "Tuần NN"), `tvWeekSections` (khối ngày xen kẽ màu + tách lịch TRỰC — `isDutyContent` — thành khối cuối), `tvTidyList` (gọn Thành phần nhiều dòng). CHIA TRANG SLIDE: `packColumn` / `packDayPages` (2 cột
   Sáng|Chiều) / `rowHeights` / `packWeekPages` (khối ngày không cắt đôi nếu vừa 1 trang, dài hơn thì cắt theo hàng + "(tiếp)",
   bỏ trang chỉ toàn ngày trống), `slideDurationMs` (?trang giây + ?giaythe giây/thẻ, trần 90s) — CHỈ khi ?kieu=trang; mặc định là CUỘN CHẬM. LỊCH NGÀY VỪA 1 KHUNG: `dayLayoutCandidates` (chia cột Sáng|Chiều) / `fitScale` (dò cỡ chữ lớn nhất còn vừa) / `pickDayLayout` (TV_FIT). Test: npm run test:tv
 - `stats.js` — THỐNG KÊ (HÀM THUẦN): kỳ báo cáo `periodRange`/`shiftAnchor`/`comparisonRange`
@@ -121,7 +121,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
 - `ImportSchedule.jsx` — hộp **Nhập lịch từ file** (nút "Nhập từ file" cạnh "Thêm lịch" ở Lịch tuần, ai
   có canCreateAny): tải mẫu / chọn tệp -> nạp lịch đã có theo khoảng ngày của file (so trùng) -> bảng xem trước
   (lỗi, cảnh báo, chọn lại lãnh đạo từng dòng, lãnh đạo mặc định) -> tạo lần lượt từng sự kiện (createEntries)
-- `TvDisplay.jsx` — trang TRÌNH CHIẾU (mặc định CUỘN CHẬM bằng AutoScroller; tùy chọn ?kieu=trang = KIỂU SLIDE: `SlideDeck` dựng LỚP ĐO ẨN bằng chính bố cục trang `DaySlide`/`WeekSlide`
+- `TvDisplay.jsx` — trang TRÌNH CHIẾU, giao diện theo mẫu LICH_TUAN.pptx (nền kem + hoa văn trống đồng `DrumWatermark`, đỏ đô / navy / vàng đồng, ruy băng "Tuần NN", thẻ trắng `TvCard` + dòng `Row` có biểu tượng, trục thời gian chấm vàng `TimelineItem`, Lịch ngày 2 nửa Sáng kem | Chiều hồng, Lịch tuần `WeekSection` xen kẽ màu 2 cột thẻ, khung trực `DutySection`; bảng màu ghi ở đầu phần hiển thị) (mặc định CUỘN CHẬM bằng AutoScroller; tùy chọn ?kieu=trang = KIỂU SLIDE: `SlideDeck` dựng LỚP ĐO ẨN bằng chính bố cục trang `DaySlide`/`WeekSlide`
   -> đo chiều cao thẻ/khối ngày/vùng chứa -> chia trang; đo lại khi đổi dữ liệu/cỡ màn hình/phông; trượt trang + chấm chỉ trang): tự đăng nhập KHÁCH, nạp tuần hiển thị, nạp lại theo ?lammoi (và khi
   sang ngày mới; mất mạng giữ dữ liệu cũ). `TvScreen` (hiển thị, nhận dữ liệu — xem thử bằng dữ liệu giả):
   Lịch NGÀY (Sáng|Chiều; `DayBoard` đo ẩn -> TỰ CHIA CỘT + PHÓNG/THU CỠ CHỮ vừa 1 khung hình, đứng yên; chỉ cuộn khi cỡ tối thiểu vẫn không vừa) `ngay` phút -> Lịch TUẦN gọn (dừng đầu, cuộn chậm tới hết, dừng cuối)
