@@ -51,7 +51,7 @@ Riêng đường link TRÌNH CHIẾU `/trinh-chieu` (màn hình LED): `main.jsx`
   da_duyet/da_dieu_chinh), `tvCardsForDay`/`tvDay` (Sáng|Chiều)/`tvWeek` (displayWeekDays) — sắp + gộp như Lịch tuần,
   `tvFetchRange`, `lunarLabel` (âm lịch + Can Chi), `scaledSpeed`. GIAO DIỆN THEO MẪU pptx: `tvHour` (07h30'), `tvDayTitle` ("Thứ 2 (07/12)"), `tvWeekNumber` (ruy băng "Tuần NN"), `tvWeekSections` (khối ngày xen kẽ màu + tách lịch TRỰC — `isDutyContent` — thành khối cuối), `tvTidyList` (gọn Thành phần nhiều dòng). CHIA TRANG SLIDE: `packColumn` / `packDayPages` (2 cột
   Sáng|Chiều) / `rowHeights` / `packWeekPages` (khối ngày không cắt đôi nếu vừa 1 trang, dài hơn thì cắt theo hàng + "(tiếp)",
-  bỏ trang chỉ toàn ngày trống), `slideDurationMs` (?trang giây + ?giaythe giây/thẻ, trần 90s) — CHỈ khi ?kieu=trang; mặc định là CUỘN CHẬM. LỊCH NGÀY VỪA 1 KHUNG: `dayLayoutCandidates` (chia cột Sáng|Chiều) / `fitScale` (dò cỡ chữ lớn nhất còn vừa) / `pickDayLayout` (TV_FIT). Test: npm run test:tv
+  bỏ trang chỉ toàn ngày trống), `slideDurationMs` (?trang giây + ?giaythe giây/thẻ, trần 90s) — CHỈ khi ?kieu=trang; mặc định là CUỘN CHẬM. LỊCH NGÀY VỪA 1 KHUNG: `dayLayoutCandidates` (chia cột Sáng|Chiều) / `fitScale` (dò cỡ chữ lớn nhất còn vừa) / `pickDayLayout` (TV_FIT); `tvDaySplits` (phân lịch CẢ NGÀY sang cả 2 bên Sáng | Chiều cho cân — trả vài phương án để màn hình đo, chọn cỡ chữ lớn nhất). Test: npm run test:tv
 - `stats.js` — THỐNG KÊ (HÀM THUẦN): kỳ báo cáo `periodRange`/`shiftAnchor`/`comparisonRange`
   (tuần/tháng/quý/6 tháng/9 tháng/năm/tùy chọn ≤5 năm; so kỳ liền trước | cùng kỳ năm trước),
   `classifyActivity` (loại hoạt động theo từ khóa, có THỨ TỰ ưu tiên — `ACTIVITY_CATEGORIES`),

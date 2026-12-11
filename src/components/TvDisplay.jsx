@@ -5,7 +5,7 @@ import { fetchEntries, fetchLeaders } from '../lib/api';
 import { UNIT_NAME } from '../lib/constants';
 import { dayName, fmtDMY, fmtDM, toISODate, parseISO } from '../lib/dates';
 import {
-  tvConfigFromSearch, tvDay, tvWeek, tvWeekSections, tvWeekNumber, tvDayTitle, tvTidyList, tvFetchRange, lunarLabel, scaledSpeed,
+  tvConfigFromSearch, tvDay, tvWeek, tvWeekSections, tvWeekNumber, tvDayTitle, tvTidyList, tvDaySplits, tvFetchRange, lunarLabel, scaledSpeed,
   slideDurationMs, packDayPages, packWeekPages, rowHeights,
   dayLayoutCandidates, fitScale, pickDayLayout,
 } from '../lib/tvDisplay';
@@ -84,6 +84,7 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
   const today = useMemo(() => parseISO(todayISO), [todayISO]); // chỉ đổi khi sang ngày mới
   const pend = config.includePending, full = config.full; // full (?daydu=1) = không rút gọn nội dung / thành phần
   const day = useMemo(() => tvDay(entries, leaders, today, { includePending: pend, full }), [entries, leaders, today, pend, full]);
+  const dayBalanced = useMemo(() => tvDaySplits(day)[0], [day]); // kiểu lật trang: lịch cả ngày chia cân 2 bên
   const week = useMemo(() => tvWeek(entries, leaders, today, { includePending: pend, full }), [entries, leaders, today, pend, full]);
   const sections = useMemo(() => tvWeekSections(week), [week]); // các ngày (xen kẽ màu) + khối TRỰC nếu có
   const weekNo = useMemo(() => tvWeekNumber(today), [today]);
@@ -121,7 +122,7 @@ export function TvScreen({ leaders, entries, updatedAt, error, ready = true, con
           <Centered>Đang tải lịch công tác…</Centered>
         ) : config.style === 'slide' ? (
           mode === 'day' ? (
-            <SlideDeck key={`sd${cycle}`} kind="day" day={day} config={config} loop />
+            <SlideDeck key={`sd${cycle}`} kind="day" day={dayBalanced} config={config} loop />
           ) : (
             <SlideDeck key={`sw${cycle}`} kind="week" sections={sections} todayISO={todayISO} config={config} onDone={backToDay} />
           )
@@ -227,43 +228,53 @@ function TvHeader({ now, title, weekNo }) {
 function DayBoard({ day, config }) {
   const empty = !day.morning.length && !day.afternoon.length;
   const boxRef = useRef(null);
-  const measRef = useRef(null);
+  const measRefs = useRef([]);
   const sizeKey = useBoxSizeKey(boxRef);
   const fonts = useFontsReady();
-  const [fit, setFit] = useState({ cols: [1, 1], scale: 1, fits: true });
+  // Các phương án PHÂN LỊCH CẢ NGÀY sang 2 bên (đầu tiên = cân nhất); đo thật từng phương án × từng cách chia cột
+  const variants = useMemo(() => tvDaySplits(day), [day]);
+  const [fit, setFit] = useState({ v: 0, cols: [1, 1], scale: 1, fits: true });
 
   useLayoutEffect(() => {
-    const box = boxRef.current, grid = measRef.current;
-    if (empty || !box || !grid) return;
+    const box = boxRef.current;
+    if (empty || !box) return;
     const avail = box.clientHeight;
     if (avail < 20) return;
-    const lists = grid.querySelectorAll('[data-list]');
-    const heightAt = (cols) => (scale) => {
-      grid.style.fontSize = `${scale}em`;
-      grid.style.gridTemplateColumns = gridCols(cols);
-      lists[0].style.columnCount = cols[0];
-      lists[1].style.columnCount = cols[1];
-      return grid.offsetHeight;
-    };
-    const results = dayLayoutCandidates(day.morning.length, day.afternoon.length)
-      .map((cols) => ({ cols, ...fitScale(heightAt(cols), avail) }));
+    const results = [];
+    variants.forEach((va, v) => {
+      const grid = measRefs.current[v];
+      if (!grid) return;
+      const lists = grid.querySelectorAll('[data-list]');
+      const heightAt = (cols) => (scale) => {
+        grid.style.fontSize = `${scale}em`;
+        grid.style.gridTemplateColumns = gridCols(cols);
+        lists[0].style.columnCount = cols[0];
+        lists[1].style.columnCount = cols[1];
+        return grid.offsetHeight;
+      };
+      for (const cols of dayLayoutCandidates(va.morning.length, va.afternoon.length)) results.push({ v, cols, ...fitScale(heightAt(cols), avail) });
+    });
+    if (!results.length) return;
     const best = pickDayLayout(results);
-    setFit((f) => (f.cols[0] === best.cols[0] && f.cols[1] === best.cols[1] && f.fits === best.fits
+    setFit((f) => (f.v === best.v && f.cols[0] === best.cols[0] && f.cols[1] === best.cols[1] && f.fits === best.fits
       && Math.abs(f.scale - best.scale) < 0.005 ? f : best));
-  }, [day, empty, sizeKey, fonts]);
+  }, [variants, empty, sizeKey, fonts]);
+  const shown = variants[fit.v] || variants[0];
 
   return (
     <div ref={boxRef} className="absolute inset-0 overflow-hidden">
       {empty ? <EmptyDay /> : (
         <>
           <div aria-hidden className="absolute inset-x-0 top-0 invisible pointer-events-none">
-            <SessionGrid day={day} cols={[1, 1]} scale={1} gridRef={measRef} />
+            {variants.map((va, v) => (
+              <SessionGrid key={v} day={va} cols={[1, 1]} scale={1} gridRef={(el) => { measRefs.current[v] = el; }} />
+            ))}
           </div>
           {fit.fits ? (
-            <div className="absolute inset-0"><SessionGrid day={day} cols={fit.cols} scale={fit.scale} fill /></div>
+            <div className="absolute inset-0"><SessionGrid day={shown} cols={fit.cols} scale={fit.scale} fill /></div>
           ) : (
             <AutoScroller loop config={config}>
-              <SessionGrid day={day} cols={fit.cols} scale={fit.scale} />
+              <SessionGrid day={shown} cols={fit.cols} scale={fit.scale} />
             </AutoScroller>
           )}
         </>

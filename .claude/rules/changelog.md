@@ -1,5 +1,16 @@
 # Nhật ký dự án
 
+## 2026-12-11 (sau nữa) — Trình chiếu LED: lịch "CẢ NGÀY" được phân sang CẢ 2 BÊN Sáng | Chiều
+- Trước: lịch cả ngày nằm hết bên Sáng -> bên Sáng chật (3 cột hẹp), bên Chiều gần trống, chữ nhỏ.
+- Nay (`tvDaySplits`): các lịch cả ngày Ở CUỐI (ưu tiên thấp hơn) được chuyển sang ĐẦU bên Chiều cho 2 bên cân nhau
+  (cân theo ước lượng số dòng chữ của thẻ, không chỉ đếm thẻ); thẻ vẫn mang nhãn "Cả ngày". Lịch buổi sáng / buổi chiều
+  / có giờ giữ nguyên bên của mình. Chỉ 1 lịch cả ngày, hoặc bên Chiều đã nhiều hơn -> không chuyển.
+- Màn hình đo thật 3 phương án (cân nhất, chuyển ít hơn 1 thẻ, nhiều hơn 1 thẻ) × mọi cách chia cột rồi chọn phương
+  án cho CỠ CHỮ LỚN NHẤT (`DayBoard`: mỗi phương án 1 lớp đo ẩn). Kiểu lật trang (?kieu=trang) dùng phương án cân nhất.
+- Kiểm chứng (Chrome thật, dữ liệu giả tuần 50, 7 lịch trong đó 5 cả ngày): trước 6 | 1 thẻ, 3+1 cột; nay 4 | 3 thẻ,
+  2+2 cột, tiêu đề thẻ ~32px -> ~34px và các dòng phụ không còn bị xuống dòng; 1920×1080 và 1366×768 đều vừa khít, 0
+  thẻ bị cắt; kiểu lật trang không tràn. test:tv 71/71.
+
 ## 2026-12-11 (sau) — Trình chiếu LED: RÚT GỌN nội dung để CHỮ TO NHẤT
 - Yêu cầu: chữ trên màn hình to nhất có thể; nội dung dài thì tóm tắt; Thành phần chỉ ghi thành phần chủ chốt / chung
   nhất / lãnh đạo cao nhất.

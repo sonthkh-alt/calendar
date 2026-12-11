@@ -200,6 +200,7 @@ export function tvCardsForDay(entries, leaders, dateISO, { includePending = fals
       const card = {
         key: e.id,
         half: halfOf(e),
+        allDay: e.session === 'ca_ngay',
         time: timeLabel(e),
         content: (e.content || '').trim(),
         location: e.at_office ? '' : (e.location || '').trim(),
@@ -237,6 +238,43 @@ export function tvCardsForDay(entries, leaders, dateISO, { includePending = fals
 export function tvDay(entries, leaders, date, opts) {
   const cards = tvCardsForDay(entries, leaders, toISODate(date), opts);
   return { morning: cards.filter((c) => c.half === 'sang'), afternoon: cards.filter((c) => c.half === 'chieu') };
+}
+
+// Ước lượng "độ cao" 1 thẻ Lịch ngày theo số dòng chữ (nhãn giờ + nội dung + địa điểm + thành phần) — chỉ để CÂN 2 bên
+const cardWeight = (c) => 1
+  + Math.ceil(((c.content || '').length || 1) / 26) * 1.3
+  + (c.atOffice ? 1.2 : c.location ? Math.ceil((c.location.length + 10) / 32) : 0)
+  + (c.main ? Math.ceil((c.main.length + 12) / 32) : 0);
+
+/**
+ * PHÂN LỊCH "CẢ NGÀY" SANG CẢ 2 BÊN của Lịch ngày: lịch cả ngày vốn nằm hết bên Sáng -> chuyển bớt các lịch cả ngày
+ * Ở CUỐI (ưu tiên thấp hơn) sang đầu bên Chiều cho 2 bên cân nhau (thẻ vẫn mang nhãn "Cả ngày"). Lịch buổi sáng / có
+ * giờ giữ nguyên bên của mình. Trả các PHƯƠNG ÁN { moved, morning, afternoon }: đầu tiên là phương án cân nhất, sau đó
+ * là chuyển ít hơn / nhiều hơn `spread` thẻ — màn hình đo thật rồi chọn phương án cho cỡ chữ lớn nhất.
+ */
+export function tvDaySplits(day, spread = 1) {
+  const idx = day.morning.map((c, i) => (c.allDay ? i : -1)).filter((i) => i >= 0);
+  const make = (m) => {
+    const moved = new Set(idx.slice(idx.length - m));
+    return {
+      moved: m,
+      morning: day.morning.filter((_, i) => !moved.has(i)),
+      afternoon: [...day.morning.filter((_, i) => moved.has(i)), ...day.afternoon],
+    };
+  };
+  if (!idx.length) return [make(0)];
+  const W = (list) => list.reduce((s, c) => s + cardWeight(c), 0);
+  let best = 0, bestGap = Infinity;
+  for (let m = 0; m <= idx.length; m++) {
+    const v = make(m), gap = Math.abs(W(v.morning) - W(v.afternoon));
+    if (gap < bestGap - 1e-9) { best = m; bestGap = gap; }
+  }
+  const order = [best];
+  for (let d = 1; d <= spread; d++) {
+    if (best - d >= 0) order.push(best - d);
+    if (best + d <= idx.length) order.push(best + d);
+  }
+  return order.map(make);
 }
 
 /** Lịch tuần (gọn): các ngày của tuần đang hiển thị (T2–CN; cuối tuần thì 9 ngày như Lịch tuần). */

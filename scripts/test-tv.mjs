@@ -93,6 +93,19 @@ const briefDay = T.tvDay([{ id: 'x', date: D, session: 'sang', leader_id: 'th', 
 eq('thẻ mặc định: rút gọn + giữ bản đầy đủ', [briefDay.morning[0].brief, briefDay.morning[0].content, briefDay.morning[0].contentFull === longA, briefDay.morning[0].main], [true, 'Xử lý văn bản đến; tham mưu các nội dung theo phân công…', true, 'Đ/c Lương Tiến Thành']);
 eq('thẻ ?daydu=1: nguyên văn', T.tvDay([{ id: 'x', date: D, session: 'sang', leader_id: 'th', content: longA, status: 'da_duyet' }], leaders, new Date(2026, 11, 7), { full: true }).morning.map((c) => [c.brief, c.content === longA]), [[false, true]]);
 
+console.log('\n[3d] Phân lịch CẢ NGÀY sang cả 2 bên');
+const C = (key, allDay, content = 'Dự họp', o = {}) => ({ key, allDay, content, location: 'Hội trường', main: 'Ban', ...o });
+const keys = (v) => [v.moved, v.morning.map((c) => c.key).join(''), v.afternoon.map((c) => c.key).join('')];
+eq('thẻ có cờ allDay', T.tvDay([{ id: 'a', date: D, session: 'ca_ngay', leader_id: 'th', content: 'A', status: 'da_duyet' }, { id: 'b', date: D, session: 'sang', leader_id: 'th', content: 'B', status: 'da_duyet' }], leaders, new Date(2026, 11, 7)).morning.map((c) => [c.content, c.allDay]), [['A', true], ['B', false]]);
+const sp6 = T.tvDaySplits({ morning: [C('a', false), C('b', true), C('c', true), C('d', true), C('e', true), C('f', true)], afternoon: [C('z', false)] });
+eq('6 sáng (5 cả ngày) | 1 chiều: chuyển các lịch cả ngày ở CUỐI sang đầu bên Chiều cho cân', keys(sp6[0]), [2, 'abcd', 'efz']);
+eq('kèm phương án chuyển ít hơn / nhiều hơn 1 thẻ', sp6.slice(1).map((v) => v.moved), [1, 3]);
+eq('lịch buổi sáng / có giờ không bị chuyển', T.tvDaySplits({ morning: [C('a', false), C('b', false), C('c', false)], afternoon: [] }).map(keys), [[0, 'abc', '']]);
+eq('chỉ 1 lịch cả ngày: để nguyên bên Sáng', keys(T.tvDaySplits({ morning: [C('a', true)], afternoon: [] })[0]), [0, 'a', '']);
+eq('2 lịch cả ngày, chiều trống: mỗi bên 1', keys(T.tvDaySplits({ morning: [C('a', true), C('b', true)], afternoon: [] })[0]), [1, 'a', 'b']);
+eq('chiều đã nhiều hơn: không chuyển', keys(T.tvDaySplits({ morning: [C('a', true)], afternoon: [C('y', false), C('z', false)] })[0]), [0, 'a', 'yz']);
+eq('cân theo độ dài nội dung, không chỉ số thẻ', keys(T.tvDaySplits({ morning: [C('a', true, 'Nội dung rất dài '.repeat(5)), C('b', true), C('c', true)], afternoon: [] })[0]), [2, 'a', 'bc']);
+
 console.log('\n[4] Chia trang slide');
 const cfg = T.tvConfigFromSearch('');
 eq('thời gian trang: 12s + 3s/thẻ, trần 90s', [T.slideDurationMs(0, cfg), T.slideDurationMs(5, cfg), T.slideDurationMs(40, cfg)], [12000, 27000, 90000]);
